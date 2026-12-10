@@ -45,6 +45,9 @@ make paper                                # writes paper/main.pdf
 
 # 4. explore the results interactively
 make app                                  # or: python -m streamlit run app/app.py
+
+# 5. live demo v2: pick a rejected person, press "Do it" on each advice, watch it hold or break
+make demo                                 # or: python -m demo_v2  ->  http://127.0.0.1:8600
 ```
 
 No paid APIs, no keys, no network calls at evaluation time. Every dataset is

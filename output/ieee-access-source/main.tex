@@ -1,6 +1,7 @@
 % IEEE Access manuscript. Build from the repository root.
-% Numbers/tables/plots: python paper/build_access_evidence.py --replay
-% Build and portability notes: paper/ACCESS_README.md
+% Numbers, tables and the results plot come from saved experiment artifacts:
+%   python paper/build_access_evidence.py --replay
+% Build notes: paper/ACCESS_README.md
 \let\TeXPrimitiveYear\year
 \makeatletter
 \def\input@path{{paper/ieee-access/}}
@@ -53,29 +54,28 @@
 \newcommand{\SCM}{\ensuremath{\mathcal{M}}}
 \newcommand{\ind}{\ensuremath{\mathbf{1}}}
 \newcommand{\Replay}{\ensuremath{\mathcal{T}_{\SCM}}}
-\newcommand{\pct}[1]{#1\%}
 \newcommand{\artifact}[1]{\nolinkurl{#1}}
-\newcommand{\todo}[1]{\textcolor{red}{\textbf{[#1]}}}
 \input{paper/generated/access/values}
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.12}
 \hypersetup{pdftitle={When Valid Counterfactuals Fail as Actions: An Evidence-Based Evaluation of Causal Actionable Recourse},
-  pdfauthor={Rishabh Kumar, Shashwat Karn, Anubhav Bhattacharya, Navamani T M},pdfsubject={Computational recourse under explicit causal assumptions}}
+  pdfauthor={Rishabh Kumar, Shashwat Karn, Anubhav Bhattacharya, Navamani T M},
+  pdfsubject={Algorithmic recourse under explicit causal assumptions}}
 
 \begin{document}
 \vol{--}\AccessPublicationYear{2026}
-\history{Manuscript received 20 October 2026; revised 20 October 2026; accepted 20 October 2026.}
-\doi{Not assigned; manuscript for review}
+\history{Date of publication xxxx 00, 0000, date of current version xxxx 00, 0000.}
+\doi{Not assigned; manuscript under review}
 \title{When Valid Counterfactuals Fail as Actions: An Evidence-Based Evaluation of Causal Actionable Recourse}
 \author{\uppercase{Rishabh Kumar}\authorrefmark{1}, \uppercase{Shashwat Karn}\authorrefmark{1}, \uppercase{Anubhav Bhattacharya}\authorrefmark{1}, and \uppercase{Navamani T M}\authorrefmark{2}}
 \address[1]{School of Computer Science and Engineering, Vellore Institute of Technology, Vellore 632014, Tamil Nadu, India (Reg. Nos.: 24BCE0740, 24BCE0552, 24BCE2824; e-mail: rishabh.kumar2024@vitstudent.ac.in, shashwat.karn2024@vitstudent.ac.in, anubhav.2024@vitstudent.ac.in).}
 \address[2]{Department of Computational Intelligence, School of Computer Science and Engineering, Vellore Institute of Technology, Vellore 632014, Tamil Nadu, India (e-mail: navamani.tm@vit.ac.in).}
-\tfootnote{This work was supported by VIT internal research allocations. Correspondence to Navamani T M (navamani.tm@vit.ac.in). Author contributions: R. Kumar designed the optimization architecture, implemented the causal evaluation pipeline, executed the multi-seed benchmark audits, and drafted the manuscript core; S. Karn directed the structural equation refitting experiments and validity threat analyses; A. Bhattacharya handled dataset preprocessing audits and diagnostic label validations; N. T M provided project oversight and supervised experimental design. All conclusions drawn depend on the assumed structural equations and domain restrictions; no experiments using human subjects have been conducted for this research.}
+\tfootnote{This work was supported by VIT internal research allocations. Correspondence to Navamani T M (navamani.tm@vit.ac.in). Author contributions: R. Kumar designed the search method, built the causal evaluation pipeline, ran the multi-seed benchmark audits, and wrote the core of the manuscript; S. Karn led the refitted structural equation experiments and the analysis of threats to validity; A. Bhattacharya checked the dataset preprocessing and the outcome labels; N. T M supervised the project and the experimental design. All conclusions depend on the assumed structural equations and action rules. No experiments with human subjects were carried out for this research.}
 \markboth{Kumar \emph{et al.}: When Valid Counterfactuals Fail as Actions}
          {Kumar \emph{et al.}: When Valid Counterfactuals Fail as Actions}
 
 \begin{abstract}
-Swapping an output class of an ML model does not indicate that an applicant has an actionable plan. Variables in the real world have causal relationships among themselves; changing one variable has an impact on other features and invalidates the naively offered recommendations. Algorithmic recourse was analyzed for \TotalApplicants{} people who were rejected on four tabular datasets (HELOC, Adult, German, Diabetes) and two synthetic examples. Instead of exploring coordinate changes in an unconstrained space, we explore actions within a Structural Causal Model (\SCM{}). We examine how suggested interventions withstand causal propagation in the \SCM{} downstream and satisfy physical limitations such as non-decreasing age, distinguishing between nominal proposal validity ($V$), causal replay validity ($R$), physical actionability ($A$), and manifold fidelity ($F$). The primary audit criterion we use is joint usability ($U = R \land A$), which requires candidate suggestions to survive structural replay and feasibility limits simultaneously. In the case of credit risk (HELOC), Wachter gradient search produces high nominal validity, but only \HelocWachterUsable\% joint usability due to the fact that secondary credit-related attributes get modified during structural replay. \CAC{} achieves 100\% usability by exploring valid action grids. Across \CacSeeds{} random seeds, optimizer convergence failures reduce diabetes usability to \DiabetesCacSeedMean\% (with a single-run low of \DiabetesCacSeedMin\%), while refitted causal equations degrade usability to \AdultRefitUsable\% on Adult and \HelocRefitUsable\% on HELOC. Machine learning models need to verify their recourse proposals with regard to causal propagation.
+A counterfactual explanation tells a rejected applicant what to change to get a different decision. Most methods treat each feature as a separate dial. In real life, features depend on each other: changing one moves others, and the final record can still be rejected. We measure this gap on \TotalApplicants{} rejected applicants from four tabular datasets (Adult, German Credit, HELOC and Pima Diabetes) and on two synthetic worlds whose causal equations are known. Causal Actionable Counterfactuals (\CAC{}) searches over actions inside a structural causal model (\SCM{}) and replays every action through that model before it is scored. We report four separate checks: proposal validity ($V$), validity after causal replay ($R$), actionability ($A$) and state fidelity ($F$). The main measure is joint usability, $U = R \land A$, which asks the \emph{same} plan to pass both replay and the action rules. On HELOC, Wachter-style search reaches \HelocWachterValidity\% proposal validity but only \HelocWachterUsable\% usability. \CAC{} reaches 100\% usability on all four datasets at the main seed. The picture is less clean across \CacSeeds{} search seeds: one \CAC{} run on Diabetes ran out of memory on \DiabetesCacSeedFailures{} applicants, which gives a mean of \DiabetesCacSeedMean\% and a low of \DiabetesCacSeedMin\%. When the structural equations are refitted, usability falls to \AdultRefitUsable\% on Adult and \HelocRefitUsable\% on HELOC. Recourse methods should be judged on the same plan after causal replay, not on proposal validity alone.
 \end{abstract}
 
 \begin{keywords}
@@ -84,68 +84,71 @@ Algorithmic recourse, Black-box classification, Causal inference, Counterfactual
 \titlepgskip=-15pt
 \maketitle
 
+%======================================================================
 \section{Introduction}
 \label{sec:introduction}
-\PARstart{W}{hen} an algorithmic system rejects an applicant, the individual requires actionable steps to reverse that outcome rather than static feature attributions~\cite{karimi2022survey, verma2020counterfactual}. Algorithmic recourse addresses this need by identifying feasible feature adjustments that guide a black-box classifier toward approval~\cite{ustun2019actionable, wachter2017counterfactual, barocas2020hidden}.
+\PARstart{W}{hen} an automated system turns someone down, a list of feature weights is of little use to them. They need to know what they can do to get a different answer~\cite{karimi2022survey, verma2020counterfactual}. This is the goal of algorithmic recourse: find changes that a person can make and that move a black-box classifier to a favorable decision~\cite{ustun2019actionable, wachter2017counterfactual, barocas2020hidden}.
 
-Yet most approaches to constructing recourse formulations view the task through the lens of basic geometric reasoning~\cite{mothilal2020dice, wachter2017counterfactual}. Having a rejected feature vector $x$ and a black-box model $f$, typical algorithms minimize an $L_1$ or $L_2$ penalty on distances between points to find another point $z$ that satisfies $f(z)=1$. But the key issue with such reasoning is a lack of coordinate independence. In real data-generating processes, feature coordinates do not vary independently, but remain connected through physical, social, and institutional mechanisms~\cite{karimi2021recourse, karimi2020imperfect}. If a job applicant gets a postgraduate degree, they cannot hold age, accumulated experience, or salary expectations frozen in time~\cite{pearl2009causality}. In carrying out an action $a$, real-world rules propagate that intervention, yielding a realized state $\widetilde{x}$ that rarely coincides with the target $z$ set for the optimizer. If $\widetilde{x}$ is not accepted by the classifier, or if it breaks directional constraints like non-decreasing age, then the recourse recommendation is invalid.
+Most recourse methods solve a geometric problem~\cite{wachter2017counterfactual, mothilal2020dice}. Given a rejected record $x$ and a model $f$, they look for a nearby point $z$ with $f(z)=1$, using an $L_1$ or $L_2$ distance as the cost. This quietly assumes that each feature can be moved on its own. Real features do not behave this way. They are tied together by physical, social and institutional processes~\cite{karimi2021recourse, karimi2020imperfect}. A person who earns a postgraduate degree also gets older and may expect a different salary~\cite{pearl2009causality}. So when a person carries out an action $a$, the world reacts, and the record that results, $\widetilde{x}$, is usually not the point $z$ that the optimizer had in mind. If the model rejects $\widetilde{x}$, or if the plan breaks a basic rule such as ``age cannot go down'', the advice has failed.
 
-The problems with existing recourse benchmarking are hidden by some common aggregate reporting tricks~\cite{pawelczyk2021carla, upadhyay2021robust}. First, existing toolkits mix up validity and applicability of a proposal by giving the algorithm credit even though its plan crumbles under causal replay. Second, evaluations regularly measure validity, directional feasibility, and data-manifold distance as independent rates across an entire pool of proposals. An algorithm thus receives a high score if candidate $A$ crosses the decision boundary while candidate $B$ meets feasibility rules, even when no single plan enables the applicant to gain approval. Furthermore, standard benchmarks rarely examine algorithmic stability across multiple random seeds or evaluate sensitivity to refitted structural causal models.
+Common benchmark practice hides this failure~\cite{pawelczyk2021carla, upadhyay2021robust}. First, a method gets credit when its proposed point is approved, even if the plan stops working once its side effects are played out. Second, validity, feasibility and distance to the data are usually reported as separate averages over all proposals. A method can then score well because plan $A$ flips the model while a different plan $B$ follows the rules, even though no single plan helps the person. Third, few studies repeat the search with different random seeds or check what happens when the causal equations themselves change.
 
-In order to fill these voids, this paper describes an empirical study that systematically assesses Causal Actionable Counterfactuals (\CAC{}) on four benchmarks of standard decisions: Adult Income, German Credit, FICO HELOC, and Pima Diabetes, involving \TotalApplicants{} rejected candidates, in addition to two synthetic tests with known causal structures. Rather than randomly perturbing arbitrary coordinates in continuous feature spaces, \CAC{} limits the candidate search to admissible sets of interventions $a=(S, v_S)$ defined within an explicit Structural Causal Model (\SCM{}). Candidate actions are directly assessed on their topologically propagated post-intervention states $\widetilde{x}=\Replay(x, a)$. We propose an uncoupled audit framework that separately evaluates proposal validity ($V$), causal replay validity ($R$), directional action feasibility ($A$), and coordinate fidelity ($F$), focusing our primary analysis on joint usability ($U = R \land A$), which strictly demands that the same recommended action satisfies both model approval and domain feasibility constraints.
+This paper is an empirical study of these issues. We evaluate Causal Actionable Counterfactuals (\CAC{}) on four standard decision datasets (Adult Income, German Credit, FICO HELOC and Pima Diabetes), covering \TotalApplicants{} rejected applicants, and on two synthetic worlds with known causal structure. \CAC{} does not move free coordinates. It searches over admissible actions $a=(S, v_S)$ defined in an explicit structural causal model (\SCM{}) and scores each action on the record it actually produces, $\widetilde{x}=\Replay(x, a)$. We measure four things separately: proposal validity ($V$), validity after causal replay ($R$), actionability ($A$) and state fidelity ($F$). Our main measure is joint usability ($U = R \land A$), which counts a person as helped only when one and the same plan is approved after replay and also obeys the action rules.
 
-Our contributions are in empirical analysis and intervention robustness:
+Our contributions are the following:
 \begin{enumerate}
-\item \textbf{Decoupled Audit Protocol:} We develop formal verification criteria for nominal validity, causal replay, directional feasibility, and coordinate drift, and set applicant-level joint usability ($U=R \land A$) as the necessary metric benchmark.
-\item \textbf{Empirical Recourse Failure:} Auditing \TotalApplicants{} rejected test cases shows that although traditional methods report up to 100\% nominal validity, joint usability falls to \HelocWachterUsable\% on FICO HELOC under Wachter's method. On the other hand, interventional action search through \CAC{} achieves 100\% usability for all datasets at the primary seed.
-\item \textbf{Multi-Seed Optimizer Auditing:} Audits across \CacSeeds{} random seeds identify crucial weaknesses of optimizers in diabetes cases, where numerical convergence failures lead to mean usability falling to \DiabetesCacSeedMean\% with a minimum usability of \DiabetesCacSeedMin\%.
-\item \textbf{Causal Sensitivity and Pipeline Hygiene:} Refitting structural equations leads to usability falling to \AdultRefitUsable\% on Adult and \HelocRefitUsable\% on HELOC, illustrating that recourse guarantees of the model remain constrained by the structural equations assumed. We also highlight data hygiene risks present in typical pipeline processes such as pre-split imputation and test-triggered hyperparameter tuning.
+\item \textbf{A decoupled audit.} We define separate checks for proposal validity, causal replay, feasibility and state drift, and we make applicant-level joint usability ($U=R \land A$) the primary measure.
+\item \textbf{Evidence of recourse failure.} Across \TotalApplicants{} rejected test cases, standard methods reach up to 100\% proposal validity, yet Wachter-style search leaves only \HelocWachterUsable\% of HELOC applicants with a usable plan. \CAC{} reaches 100\% usability on every dataset at the main seed.
+\item \textbf{A multi-seed audit.} Repeating the search over \CacSeeds{} seeds shows weak spots that one seed hides. On Diabetes, one \CAC{} run failed on \DiabetesCacSeedFailures{} applicants with out-of-memory errors, so mean usability is \DiabetesCacSeedMean\% with a low of \DiabetesCacSeedMin\%.
+\item \textbf{Causal sensitivity and pipeline hygiene.} Refitting the structural equations lowers \CAC{} usability to \AdultRefitUsable\% on Adult and \HelocRefitUsable\% on HELOC, so any guarantee is only as good as the assumed equations. We also report two data hygiene problems in our own pipeline: imputation before the train--test split and hyperparameter tuning that is triggered by test performance.
 \end{enumerate}
 
-The remainder of this paper is structured as follows: In Section~\ref{sec:related}, point-based recourse and causal recourse are contrasted; in Section~\ref{sec:method}, causal replay, multi-objective problem formulation, and evolutionary action search are explained; in Section~\ref{sec:protocol}, our experimental setup and methodology are described; in Section~\ref{sec:results}, empirical auditing, multi-seed stability, and ablation studies are elaborated upon; in Section~\ref{sec:discussion}, causes of failed recourse and validity threats are discussed; and finally, Section~\ref{sec:conclusion} provides conclusions with methodological lessons for the field.
+The rest of the paper is organized as follows. Section~\ref{sec:related} compares point-based and causal recourse. Section~\ref{sec:method} describes causal replay, the objective and the search. Section~\ref{sec:protocol} gives the experimental setup. Section~\ref{sec:results} reports the main results, the multi-seed audit, the statistical tests, the ablations and the sensitivity checks. Section~\ref{sec:discussion} explains why plans fail and lists the threats to validity. Section~\ref{sec:conclusion} concludes.
 
+%======================================================================
 \section{Related Work}
 \label{sec:related}
-The literature in algorithmic recourse typically splits into paradigms that either consider feature values as separate knobs to adjust or understand how they interact through the downstream systems. Table~\ref{tab:comparison} contrasts popular approaches according to their search space, replay, constraints, and audit procedures.
+Recourse methods fall into two broad groups. The first treats features as independent knobs. The second models how a change in one feature flows to others. Table~\ref{tab:comparison} compares common approaches by what they search over, whether they replay actions, how they handle constraints and how they are evaluated.
 
 \begin{table*}[t]
-\caption{Architectural and methodological comparison of algorithmic recourse and counterfactual explanation frameworks.}
+\caption{Comparison of recourse and counterfactual explanation methods.}
 \label{tab:comparison}
 \centering\footnotesize
 \begin{tabular}{lcccccc}
 \toprule
-\textbf{Framework} & \textbf{Search} & \textbf{Causal Replay} & \textbf{Action} & \textbf{Optimization} & \textbf{Joint Audit} & \textbf{Evaluation} \\
- & \textbf{Entity} & \textbf{Propagation} & \textbf{Bounds} & \textbf{Scheme} & ($R \land A$) & \textbf{Target} \\
+\textbf{Method} & \textbf{Searches} & \textbf{Causal} & \textbf{Action} & \textbf{Optimizer} & \textbf{Joint audit} & \textbf{Evaluated} \\
+ & \textbf{over} & \textbf{replay} & \textbf{rules} & & ($R \land A$) & \textbf{on} \\
 \midrule
-Wachter \emph{et al.}~\cite{wachter2017counterfactual} & Point $z$ & None (passive) & Soft penalties & L-BFGS-B / Gradient & No & Single recommendation \\
-DiCE-random~\cite{mothilal2020dice} & Points $\{z_\ell\}$ & None (passive) & Feature locking & Determinantal DPP & No & Recommendation set \\
-Ustun \emph{et al.}~\cite{ustun2019actionable} & Action $a$ & None (linear) & Hard integer & Mixed-Integer LP & Partial & Linear classifiers \\
-Karimi \emph{et al.}~\cite{karimi2021recourse} & Action $a$ & SCM $\mathrm{do}(X_S)$ & Domain bounds & Gradient / Heuristic & No & Disjoint metric rates \\
-MINT~\cite{karimi2020imperfect} & Action $a$ & Probabilistic SCM & Cost/sub-pop & Sampling / Search & Partial & Synthetic benchmarks \\
+Wachter \emph{et al.}~\cite{wachter2017counterfactual} & Point $z$ & None & Soft penalties & L-BFGS-B / gradient & No & Single recommendation \\
+DiCE~\cite{mothilal2020dice} & Points $\{z_\ell\}$ & None & Feature locking & DPP / random sampling & No & Recommendation set \\
+Ustun \emph{et al.}~\cite{ustun2019actionable} & Action $a$ & None (linear) & Hard integer & Mixed-integer LP & Partial & Linear classifiers \\
+Karimi \emph{et al.}~\cite{karimi2021recourse} & Action $a$ & SCM $\mathrm{do}(X_S)$ & Domain bounds & Gradient / heuristic & No & Separate metric rates \\
+MINT~\cite{karimi2020imperfect} & Action $a$ & Probabilistic SCM & Cost / subpopulation & Sampling / search & Partial & Synthetic benchmarks \\
 \rowcolor{AccessPale}
-\textbf{Evaluated \CAC{}} & Action $a$ & Non-linear SCM & Quantile grids & Evolutionary Multi-Obj. & \textbf{Yes} ($U=R \land A$) & \textbf{Paired Applicant-Level} \\
+\textbf{Evaluated \CAC{}} & Action $a$ & Non-linear SCM & Quantile grids & Evolutionary search & \textbf{Yes} ($U=R \land A$) & \textbf{Paired, per applicant} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \subsection{Point-Based Counterfactuals and Actionability Constraints}
-The first formulation from Wachter \emph{et al.}~\cite{wachter2017counterfactual} defines recourse as unconstrained gradient optimization in the feature space, where the goal is to minimize a continuous distance cost function to reverse a decision. Moreover, there have been other formulations that take into consideration other factors, such as DiCE~\cite{mothilal2020dice}, which used determinantal point processes to diversify solutions, Ustun \emph{et al.}~\cite{ustun2019actionable}, who use integer programming to formulate linear feasibility rules, FACE~\cite{poyiadzi2020face}, which provides direction to the applicants using empirical graphs, and Van Looveren and Klaise~\cite{vanlooveren2021interpretable}, who use class prototypes to steer the process.
+Wachter \emph{et al.}~\cite{wachter2017counterfactual} framed recourse as gradient-based optimization in feature space: find the closest point that changes the decision. Later work added other goals. DiCE~\cite{mothilal2020dice} produces a diverse set of counterfactuals, using determinantal point processes in its original form. Ustun \emph{et al.}~\cite{ustun2019actionable} write feasibility rules for linear models as an integer program. FACE~\cite{poyiadzi2020face} follows paths through dense regions of the data, and Van Looveren and Klaise~\cite{vanlooveren2021interpretable} use class prototypes to guide the search.
 
-However, all these coordinate-wise methods suffer from the same main limitation, namely, the assumption that the coordinates of the features can be altered independently of the causal dependencies. In practice, features are constrained by their social and physical context. A change to one feature without considering how it affects others results in recommendations that are doomed from the outset.
+All of these methods share one weakness. They assume that a feature can change without disturbing the features that depend on it. In practice, features sit inside a social and physical context. A plan that changes one feature and ignores its effects on the rest can fail before the person even starts.
 
 \subsection{Causal Algorithmic Recourse and Interventions}
-To rectify the flaws in the feature-space approach to perturbation, recourse was defined as an explicit process in the context of a structural causal model by Karimi \emph{et al.}~\cite{karimi2021recourse, karimi2020imperfect}. Instead of shifting points in observation space, this approach suggests taking action on exogenous and endogenous variables and letting the impact propagate through structural equations. Related conceptual foundations by Barocas \emph{et al.}~\cite{barocas2020hidden} and Karimi \emph{et al.}~\cite{karimi2022survey} established the importance of grounding recourse in causal mechanics.
+Karimi \emph{et al.}~\cite{karimi2021recourse, karimi2020imperfect} recast recourse as an intervention in a structural causal model. Instead of moving a point, the person acts on some variables and the effects flow through the structural equations to the rest. Barocas \emph{et al.}~\cite{barocas2020hidden} and the survey by Karimi \emph{et al.}~\cite{karimi2022survey} also argue that recourse must respect how the world actually works.
 
-While there have been notable conceptual improvements in this area, current empirical assessments have significant limitations. Standard benchmark suites rarely test whether candidate recommendations survive joint validation at the individual applicant level. Moreover, existing studies do not systematically evaluate optimizer stability across multiple random seeds or test sensitivity to structural equation refitting.
+The ideas are well developed, but the empirical checks are thin. Benchmarks seldom test whether the same recommendation passes every check for each applicant. Few studies repeat the search over several seeds, and few test what happens when the structural equations are refitted.
 
 \subsection{Benchmarking Suites, Toolkits, and Robustness}
-There have been efforts over recent years towards developing standardized benchmarking kits such as CARLA~\cite{pawelczyk2021carla} and recourse auditing tools developed by Upadhyay \emph{et al.}~\cite{upadhyay2021robust}, alongside multi-objective algorithms like NSGA-II~\cite{deb2002nsga, dandl2020multi}. Such toolkits have helped develop unified implementations of different recourse algorithms on common datasets.
+Shared benchmarks such as CARLA~\cite{pawelczyk2021carla} and the robustness work of Upadhyay \emph{et al.}~\cite{upadhyay2021robust} have made recourse methods easier to compare on common datasets. Multi-objective search, for example with NSGA-II~\cite{deb2002nsga, dandl2020multi}, has also been used to trade off several goals at once.
 
-However, existing benchmarking frameworks assess algorithms mainly based on nominal proposal validity, without evaluating downstream causal replay or joint feasibility. They compute performance metrics independently across candidate sets, creating an impression of high recourse success. Our study addresses these gaps by evaluating paired applicant-level metrics, recording numerical exceptions, and auditing recourse survival under refitted equations.
+These suites mostly score a method by whether its proposed points are valid. They do not replay the actions through a causal model, and they average each metric over all candidates on its own. This can make recourse look far more successful than it is. Our study scores each applicant on paired metrics for the same plan, keeps failed runs in the denominator, and re-checks plans under refitted equations.
 
+%======================================================================
 \section{Proposed Method and System Design}
 \label{sec:method}
-We now formalize the interventional recourse framework, downstream structural replay mechanisms, decoupled audit metrics, and the genetic action search implemented in \CAC{}.
+This section defines the recourse problem, the causal replay step, the audit measures and the search used by \CAC{}.
 
 \begin{figure*}[t]
 \centering
@@ -159,35 +162,35 @@ We now formalize the interventional recourse framework, downstream structural re
   arrow/.style={-{Latex[length=2mm]},line width=.7pt,draw=accessblue},
   dasharrow/.style={-{Latex[length=2mm]},line width=.7pt,dashed,draw=AccessNavy},
   node distance=6mm and 8mm]
-  \node[stage] (x) {Rejected Record\\$x \in \mathcal{X}, f(x)=0$};
-  \node[stage,right=of x] (a) {Action Search\\$a=(S, v_S)$};
-  \node[stage,right=of a] (scm) {SCM Replay\\$\widetilde{x} = \Replay(x,a)$};
-  \node[stage,right=of scm] (r) {Classifier Audit\\$R = \mathbf{1}\{f(\widetilde{x})=1\}$};
-  \node[final,right=of r] (u) {Usable Plan\\$U = R \land A$};
-  
-  \node[audit,below=6mm of a] (z) {Candidate State\\$z \in \mathcal{X}, V(x,z)$};
-  \node[audit,below=6mm of scm] (f) {Fidelity Audit\\$\Delta(x,z,a) \le \epsilon \land V$};
-  \node[audit,below=6mm of u] (c) {Action Rules\\$A(x,a)$};
-  
+  \node[stage] (x) {Rejected record\\$x \in \mathcal{X}, f(x)=0$};
+  \node[stage,right=of x] (a) {Action search\\$a=(S, v_S)$};
+  \node[stage,right=of a] (scm) {SCM replay\\$\widetilde{x} = \Replay(x,a)$};
+  \node[stage,right=of scm] (r) {Model check\\$R = \mathbf{1}\{f(\widetilde{x})=1\}$};
+  \node[final,right=of r] (u) {Usable plan\\$U = R \land A$};
+
+  \node[audit,below=6mm of a] (z) {Proposed point\\$z \in \mathcal{X}, V(x,z)$};
+  \node[audit,below=6mm of scm] (f) {Fidelity check\\$\Delta(x,z,a) \le \epsilon \land V$};
+  \node[audit,below=6mm of u] (c) {Action rules\\$A(x,a)$};
+
   \draw[arrow] (x) -- (a);
   \draw[arrow] (a) -- (scm);
   \draw[arrow] (scm) -- (r);
   \draw[arrow] (r) -- (u);
-  
+
   \draw[dasharrow] (a) -- (z);
   \draw[dasharrow] (z) -- (f);
   \draw[dasharrow] (scm) -- (f);
   \draw[arrow] ([yshift=-2mm]a.west) -- ++(-0.25,0) |- ([yshift=-4mm]f.south) -| (c.south);
   \draw[arrow] (c) -- (u);
 \end{tikzpicture}
-\caption{Structural pipeline of the CAC audit framework. Instead of evaluating individual coordinates, the system tracks an intervention $a$, its intended target $z$, and its replay state $\widetilde{x}$. The recommendation is useful ($U=1$) only if the same intervention, in addition to surviving downstream causality-based replay ($R=1$), satisfies the criteria of directionality ($A=1$).}
+\caption{The \CAC{} audit pipeline. Each recommendation is tracked as an action $a$, the point $z$ it proposes and the record $\widetilde{x}$ that replay produces. A plan is usable ($U=1$) only when the same action is approved after replay ($R=1$) and also follows the action rules ($A=1$).}
 \label{fig:framework}
 \end{figure*}
 
 \subsection{Recourse Formulation and System Architecture}
-Let $x = (x_1, \dots, x_d) \in \mathcal{X}$ represent an individual's observed profile across a mixed-type input space. A black-box classifier $f: \mathcal{X} \to \{0, 1\}$ predicts class probabilities $p_+(x) = P(Y=1 \mid X=x)$, assigning an approval $f(x) = \ind\{p_+(x) \ge \tau\}$ at threshold $\tau = \DecisionThreshold$. Our audit focuses exclusively on applicants who receive an initial rejection, $f(x)=0$.
+Let $x = (x_1, \dots, x_d) \in \mathcal{X}$ be a person's record over mixed-type features. A black-box classifier $f: \mathcal{X} \to \{0, 1\}$ gives the probability $p_+(x) = P(Y=1 \mid X=x)$ and approves when $f(x) = \ind\{p_+(x) \ge \tau\}$, with threshold $\tau = \DecisionThreshold$. We only study people who are rejected at first, so $f(x)=0$.
 
-The recourse recommendation consists of a target feature vector and an explicit action: $(z, a)$, with $a = (S, v_S)$. Here, $S$ denotes the active set of indices representing features modified directly by the applicant, while $v_S$ represents their replacement values. Fig.~\ref{fig:framework} details this operational pipeline. Instead of considering recourse as an unbounded wandering in continuous space, \CAC{} constrains the optimization strictly to allowable actions $a=(S, v_S)$ and avoids recommending actions that hold causally dependent descendants artificially frozen.
+A recommendation is a pair $(z, a)$: a target point and an explicit action $a = (S, v_S)$. Here $S$ is the set of features the person changes directly and $v_S$ holds their new values. Fig.~\ref{fig:framework} shows the full pipeline. \CAC{} searches only over allowed actions $a=(S, v_S)$. It never recommends a plan that silently holds the descendants of a changed feature fixed.
 
 \begin{figure}[t]
 \centering
@@ -202,7 +205,7 @@ The recourse recommendation consists of a target feature vector and an explicit 
   \node[actnode] (x1) {$X_1$};
   \node[above=7mm of x1,font=\scriptsize\bfseries,text=AccessNavy,align=center] (int) {Intervention\\$\mathrm{do}(X_1 = v_1)$};
   \draw[doarrow] (int) -- (x1);
-  
+
   \node[uvar,above left=2mm and 4mm of x1] (u1) {$U_1$};
   \draw[arrow,densely dotted,draw=gray!60] (u1) -- node[pos=0.45,font=\tiny\bfseries,text=red!75!black] {$\times$} (x1);
 
@@ -221,56 +224,55 @@ The recourse recommendation consists of a target feature vector and an explicit 
   \draw[arrow] (x2) -- (y);
   \draw[arrow] (x3) -- (y);
 \end{tikzpicture}
-\caption{Figure of directed acyclic graph showing propagation under intervention. Intervention on $X_1$ via $\mathrm{do}(X_1=v_1)$ breaks down its endogenous parent relationship and propagates shifts via functional relationships $f_2$ and $f_3$ to children $X_2$ and $X_3$. Perturbing $X_1$ in isolation while holding its descendants frozen yields an unphysical state that breaks down once evaluated by predictive classifier $Y=f(X)$.}
+\caption{How an intervention spreads through a causal graph. Setting $\mathrm{do}(X_1=v_1)$ cuts $X_1$ off from its own noise term and passes the change to its children $X_2$ and $X_3$ through $f_2$ and $f_3$. Changing $X_1$ while keeping $X_2$ and $X_3$ fixed gives a record that cannot occur, and the classifier $Y=f(X)$ would be judging the wrong record.}
 \label{fig:dag}
 \end{figure}
 
 \subsection{Structural Causal Models and Descendant Replay}
-A Structural Causal Model $\SCM = (\mathbf{S}, P_U)$ governs data generation over observed variables $\mathbf{X} = \{X_1, \dots, X_d\}$ and exogenous background noise $\mathbf{U} = \{U_1, \dots, U_d\} \sim P_U$. A Directed Acyclic Graph defines functional relationships:
+A structural causal model $\SCM = (\mathbf{S}, P_U)$ describes how the observed variables $\mathbf{X} = \{X_1, \dots, X_d\}$ are generated from background noise $\mathbf{U} = \{U_1, \dots, U_d\} \sim P_U$. Each variable is set by its parents in a directed acyclic graph:
 \begin{equation}
   X_j = f_j(\mathrm{PA}_j, U_j), \quad \forall j \in \{1, \dots, d\},
   \label{eq:scm}
 \end{equation}
-where $\mathrm{PA}_j \subseteq \mathbf{X} \setminus \{X_j\}$ denotes the direct causal parents of $X_j$.
-In order to understand how that action affects the candidate's profile in the real world, we will implement Pearl's counterfactual engine~\cite{pearl2009causality} through three phases in sequence:
+where $\mathrm{PA}_j \subseteq \mathbf{X} \setminus \{X_j\}$ are the direct causes of $X_j$. To see what an action does to a particular person, we follow Pearl's three steps for counterfactuals~\cite{pearl2009causality}:
 \begin{enumerate}
-\item \textbf{Abduction:} Reveal the unobservable background variables $u_x = (u_1, \dots, u_d)$ that represent applicant $x$. For continuous variables, we reverse engineer the fitted equations to obtain the residual noise $u_j = x_j - \hat{f}_j(\mathrm{pa}_j)$; for discrete variables, we maintain the quantiles of the conditional probability.
-\item \textbf{Action:} Implement the action by replacing the structure equations of the intervened variables $j \in S$ with constant values $v_j$.
-\item \textbf{Causal Replay:} Sequentially propagate shifts downstream in topological order through the structural equations to obtain realized state:
+\item \textbf{Abduction:} Recover the noise values $u_x = (u_1, \dots, u_d)$ that explain person $x$. For numeric and ordinal variables this is the residual $u_j = x_j - \hat{f}_j(\mathrm{pa}_j)$. For categorical variables it is the middle quantile of the observed category under the fitted $P(X_j \mid \mathrm{pa}_j)$.
+\item \textbf{Action:} Replace the equation of each changed variable $j \in S$ with the constant $v_j$.
+\item \textbf{Replay:} Recompute the remaining variables in topological order, using the same noise, to get the resulting record:
 \begin{equation}
   \widetilde{x} = \Replay(x, a) = \SCM_{\mathrm{do}(X_S = v_S)}(u_x).
   \label{eq:replay}
 \end{equation}
 \end{enumerate}
 
-Fig.~\ref{fig:dag} traces this topological flow. In our pipeline, non-linear structural functions are parameterized using gradient-boosted decision trees. While descendants update in topological order, non-descendants strictly keep their original factual measurements. Auditing all interventions under fixed abducted noise $u_x$ ensures deterministic, reproducible evaluations for every applicant.
+Fig.~\ref{fig:dag} shows this flow. Our structural equations are gradient-boosted trees (histogram-based regressors for numeric nodes and classifiers for categorical nodes). Descendants of a changed variable are recomputed; every other variable keeps its observed value. Because the noise $u_x$ is fixed for each person, replay is deterministic and every method is judged on exactly the same world.
 
 \subsection{Decoupled Audit Measures and Joint Usability}
-To eliminate confounding across evaluation criteria, our audit decouples four distinct metrics:
+We keep four checks apart so that one cannot hide a failure in another:
 \begin{enumerate}
-\item \textbf{Proposal Validity ($V$):} Tests whether the classifier approves the raw suggested point $z$:
+\item \textbf{Proposal validity ($V$):} does the model approve the proposed point $z$?
 \begin{equation}
   V(x, z) = \ind\{p_+(z) \ge \tau\}.
   \label{eq:valid}
 \end{equation}
-\item \textbf{Causal Replay Validity ($R$):} Tests whether the classifier still approves the realized post-intervention state $\widetilde{x}$:
+\item \textbf{Replay validity ($R$):} does the model still approve the record $\widetilde{x}$ that the action actually produces?
 \begin{equation}
   R(x, a) = \ind\{p_+(\widetilde{x}) \ge \tau\}.
   \label{eq:replay_valid}
 \end{equation}
-\item \textbf{Action Feasibility ($A$):} Verifies whether action $a=(S, v_S)$ obeys domain constraints:
+\item \textbf{Actionability ($A$):} does the action $a=(S, v_S)$ follow the domain rules?
 \begin{align}
   A(x, a) = \ind\bigl\{&S \subseteq \mathcal{F}_{\mathrm{act}} \land \mathrm{Dir}(x, a) \nonumber \\
   &\land |S| \le \MaxActions \land C(x, a) \le 1\bigr\},
   \label{eq:feasibility}
 \end{align}
-where $\mathcal{F}_{\mathrm{act}}$ denotes mutable features, $\mathrm{Dir}(x, a)$ enforces admissible directions (e.g., age cannot decrease), $|S| \le \MaxActions$ limits simultaneous interventions, and $C(x, a) \le 1$ bounds normalized effort.
-\item \textbf{State Fidelity ($F$):} Tracks maximum normalized divergence between suggested point $z$ and realized outcome $\widetilde{x}$:
+where $\mathcal{F}_{\mathrm{act}}$ is the set of features a person can change, $\mathrm{Dir}(x, a)$ enforces allowed directions (for example, age cannot decrease), $|S| \le \MaxActions$ caps the number of changes, and $C(x, a) \le 1$ keeps the effort within budget.
+\item \textbf{State fidelity ($F$):} how far is the proposed point $z$ from the record $\widetilde{x}$ that really results?
 \begin{align}
   \Delta(x, z, a) &= \max_{j \in \{1, \dots, d\}} \frac{|z_j - \widetilde{x}_j|}{s_j}, \label{eq:gap} \\
   F(x, z, a) &= V(x, z) \cdot \ind\{\Delta(x, z, a) \le \epsilon\}, \label{eq:fidelity}
 \end{align}
-where $s_j$ is the range of feature $j$, with tolerance $\epsilon = \FidelityTolerance$.
+where $s_j$ is the range of feature $j$ and the tolerance is $\epsilon = \FidelityTolerance$.
 \end{enumerate}
 
 \begin{figure}[t]
@@ -283,12 +285,12 @@ where $s_j$ is the range of feature $j$, with tolerance $\epsilon = \FidelityTol
   arrow/.style={-{Latex[length=1.5mm]},line width=.6pt,draw=accessblue},
   node distance=4mm
 ]
-  \node[pblock] (init) {1. Abduct factual noise $u_x$\\Initialize population on grids};
-  \node[pblock,below=of init] (replay) {2. Causal Replay: $\widetilde{x} = \Replay(x, a)$\\Compute classifier $p_+(\widetilde{x})$};
-  \node[pblock,below=of replay] (score) {3. Evaluate Multi-Objective $J(a;x)$\\Update archive of viable candidates};
-  \node[cblock,below=of score] (term) {Generations $\ge \MaxGenerations$\\or Patience $\ge \SearchPatience$?};
-  \node[pblock,right=6mm of score,text width=28mm] (evolve) {4. Elitism ($50\%$), Crossover, Mutation, Legalize onto grids};
-  \node[pblock,below=of term] (select) {5. Select up to $k=\CounterfactualCount$ diverse\\candidates from Pareto archive};
+  \node[pblock] (init) {1. Abduct noise $u_x$\\Seed population on grids};
+  \node[pblock,below=of init] (replay) {2. Replay: $\widetilde{x} = \Replay(x, a)$\\Query model for $p_+(\widetilde{x})$};
+  \node[pblock,below=of replay] (score) {3. Score objective $J(a;x)$\\Archive plans that clear $\tau$};
+  \node[cblock,below=of score] (term) {Generations $\ge \MaxGenerations$\\or patience $\ge \SearchPatience$?};
+  \node[pblock,right=6mm of score,text width=28mm] (evolve) {4. Keep elite ($\ElitePercent\%$), crossover, mutation, snap to grids};
+  \node[pblock,below=of term] (select) {5. Return up to $k=\CounterfactualCount$ plans\\with different action sets};
 
   \draw[arrow] (init) -- (replay);
   \draw[arrow] (replay) -- (score);
@@ -297,256 +299,264 @@ where $s_j$ is the range of feature $j$, with tolerance $\epsilon = \FidelityTol
   \draw[arrow] (evolve.north) |- (replay.east);
   \draw[arrow] (term.south) -- node[right,font=\tiny] {Yes} (select.north);
 \end{tikzpicture}
-\caption{Iterative workflow of the genetic action search (Algorithm~\ref{alg:cac}). The algorithm mutates interventional vectors, snaps them onto legal quantile grids, evaluates downstream causal states via SCM replay, and archives non-dominated candidates satisfying the margin buffer.}
+\caption{Flow of the evolutionary action search (Algorithm~\ref{alg:cac}). Candidate actions are bred, snapped onto legal quantile grids and scored on the record that SCM replay produces. Every plan that clears the decision threshold is kept in an archive.}
 \label{fig:flowchart}
 \end{figure}
 
-The primary success criterion is \emph{Joint Usability} ($U$):
+The main success measure is \emph{joint usability} ($U$):
 \begin{equation}
   U(x, z, a) = R(x, a) \cdot A(x, a).
   \label{eq:usable}
 \end{equation}
-For an applicant $i$ provided up to $k=\CounterfactualCount$ suggestions, the individual is successfully served if at least one suggestion satisfies joint usability on the \emph{identical} plan:
+Each applicant $i$ receives up to $k=\CounterfactualCount$ suggestions from method $m$. The applicant counts as served only if at least one suggestion passes both checks \emph{on the same plan}:
 \begin{equation}
   U_{im} = \max_{\ell \le k} \bigl(R_{im\ell} \cdot A_{im\ell}\bigr), \quad \widehat{U}_m = \frac{1}{n} \sum_{i=1}^n U_{im}.
   \label{eq:applicant}
 \end{equation}
 
-Otherwise, there will be opportunities for the algorithm to cheat. It may generate two plans---one, which contradicts the decision made by the model by violating the rules of reality and another one that complies with the rules, but is still rejected. Neither plan actually helps the applicant.
+Without this rule a method could look good while helping no one. It could return one plan that the model approves but that breaks the rules, and a second plan that follows the rules but is still rejected. Counted separately, the two plans would cover both checks. Neither of them helps the applicant.
 
 \subsection{Multi-Objective Action Space Exploration}
-The personal cost of seeking remedy is calculated by using normalized action effort:
+The effort of a plan is its normalized action cost:
 \begin{equation}
   C(x, a) = \frac{\sum_{j \in S} w_j c_j(x_j, v_j)}{B},
   \label{eq:cost}
 \end{equation}
-in which $w_j$ indicates the weight on features, $c_j(\cdot, \cdot)$ is used for calculating coordinate distance (linear distance for continuous attributes, minimum path through graph encoding for ordinal features, and replacement cost for categorical ones), and budget $B$ rescales total effort to $[0, 1]$.
+where $w_j$ is a per-feature weight and $c_j(\cdot, \cdot)$ is the size of the move: linear distance for continuous features, the shortest path between levels for ordinal features, and a switching cost for categorical features. The budget $B$ scales total effort to $[0, 1]$. Cost is charged only on the actions a person takes, not on the knock-on changes that follow. Someone who goes back to college pays for the degree, not again for the promotion it brings.
 
-Candidate actions are discovered by minimizing a scalarized multi-objective loss:
+\CAC{} finds actions by minimizing a weighted sum of four terms:
 \begin{align}
   J(a; x) &= \lambda_v \frac{[q - p_+(\Replay(x, a))]_+}{q} + \lambda_c C(x, a) \nonumber \\
           &\quad + \lambda_f H(x, a) + \lambda_p P(\Replay(x, a)),
   \label{eq:objective}
 \end{align}
-where $[v]_+ = \max(0, v)$, $H(x, a)$ penalizes feasibility infractions, and target margin $q = \tau + \TargetMargin$ enforces a $0.05$ probability buffer above the decision threshold to protect against boundary jitter. Manifold plausibility $P(\cdot)$ penalizes $K_{\mathrm{knn}}$-nearest-neighbor distance to favorable training instances:
+where $[v]_+ = \max(0, v)$. The target $q = \tau + \TargetMargin$ asks for a margin of $0.05$ above the threshold, so that a plan does not sit right on the decision boundary. $H(x, a)$ penalizes illegal actions and any predicted side effect on a sensitive feature that the person did not touch. $P(\cdot)$ measures how far the resulting record lies from approved people in the training data. It is the mean range-scaled $L_1$ distance to the $K=\KnnK$ nearest training records of the target class:
 \begin{equation}
-  P(\widetilde{x}) = \frac{1}{\KnnK} \sum_{x' \in \mathcal{N}_K^+(x)} \frac{\|\widetilde{x} - x'\|_2}{\bar{d}_+}.
+  P(\widetilde{x}) = \frac{1}{\KnnK} \sum_{x' \in \mathcal{N}_K^+(\widetilde{x})} \frac{\sum_{j} |\widetilde{x}_j - x'_j| / s_j}{\bar{d}_+},
   \label{eq:plausibility}
 \end{equation}
-Candidate actions are discovered by minimizing a scalarized multi-objective loss function. Three important aspects form the basis of this objective: target margin $q$ pushes actions above the decision boundary into high-confidence territory; restricting replacements to \GridPoints{} marginal empirical quantiles prevents unrealistic numbers outside observed data support; and plausibility penalty $P$ penalizes low-density regions where few training points exist. Hyperparameter weights are calibrated to $(\lambda_v, \lambda_c, \lambda_f, \lambda_p) = (\WeightValid, \WeightCost, \WeightFeas, \WeightPlaus)$.
+where $\bar{d}_+$ is the median of the same distance among target-class training records. Three choices keep the search realistic. The margin $q$ pushes plans clearly past the boundary. New values are restricted to \GridPoints{} empirical quantiles per feature, so the search never suggests values that nobody in the data holds. The term $P$ steers plans away from empty regions of the feature space. The weights are $(\lambda_v, \lambda_c, \lambda_f, \lambda_p) = (\WeightValid, \WeightCost, \WeightFeas, \WeightPlaus)$.
 
 \begin{algorithm}[t]
 \caption{Evolutionary Causal Action Search (\CAC{})}
 \label{alg:cac}
 \begin{algorithmic}[1]
-\Require Rejected applicant $x$, black-box $p_+$, SCM $\SCM$, legal quantile grids $\mathcal{G}$, candidates $k=\CounterfactualCount$
-\State Abduct factual noise: $u_x \leftarrow \SCM^{-1}(x)$
-\State Initialize legal action population $\mathcal{P} \leftarrow \{a^{(m)}\}_{m=1}^{\PopulationSize}$ on $\mathcal{G}$
+\Require Rejected applicant $x$, black box $p_+$, SCM $\SCM$, legal quantile grids $\mathcal{G}$, number of plans $k=\CounterfactualCount$
+\State Abduct noise: $u_x \leftarrow \SCM^{-1}(x)$
+\State Seed a legal action population $\mathcal{P} \leftarrow \{a^{(m)}\}_{m=1}^{\PopulationSize}$ on $\mathcal{G}$
 \State Initialize archive $\mathcal{A} \leftarrow \emptyset$
 \For{$\mathrm{gen} = 1$ to $\MaxGenerations$}
-  \For{each candidate action $a \in \mathcal{P}$}
-    \State Compute causal replay: $\widetilde{x} \leftarrow \Replay(x, a) = \SCM_{\mathrm{do}(X_S=v_S)}(u_x)$
-    \State Evaluate classifier probability $p_+(\widetilde{x})$ and objective $J(a; x)$
+  \For{each action $a \in \mathcal{P}$}
+    \State Replay: $\widetilde{x} \leftarrow \Replay(x, a) = \SCM_{\mathrm{do}(X_S=v_S)}(u_x)$
+    \State Compute $p_+(\widetilde{x})$ and objective $J(a; x)$
     \If{$p_+(\widetilde{x}) \ge \tau$ and $A(x, a) = 1$}
       \State $\mathcal{A} \leftarrow \mathcal{A} \cup \{(a, \widetilde{x}, J(a; x))\}$
     \EndIf
   \EndFor
-  \If{patience limit $\SearchPatience$ exceeded without objective improvement}
+  \If{no improvement in $J$ for $\SearchPatience$ generations}
     \State \textbf{break}
   \EndIf
-  \State Retain elite fraction (\ElitePercent\%); perform crossover and mutation
-  \State Legalize offspring actions onto grid $\mathcal{G}$ satisfying $|S| \le \MaxActions$
+  \State Keep the best \ElitePercent\%; fill the rest by crossover and mutation
+  \State Snap children onto $\mathcal{G}$ and drop actions so that $|S| \le \MaxActions$
 \EndFor
-  \State Filter archive $\mathcal{A}$ for non-dominated, diverse solutions
-\State \Return top $k$ recourse recommendations, actions, and metadata
+\State Sort $\mathcal{A}$ by $J$; prefer plans with different action sets
+\State \Return up to $k$ plans with their actions and replayed records
 \end{algorithmic}
 \end{algorithm}
 
-To solve this multi-objective problem, we employ an evolutionary algorithm designed for interventional grids, summarized in Algorithm~\ref{alg:cac}. The algorithm initializes a population of $\PopulationSize$ random action vectors mapped onto empirical quantile grids $\mathcal{G}$. In each generation, candidate interventions are evaluated through SCM replay. Archive those non-dominated solutions that pass the probabilistic margin test and feasibility conditions.
+Algorithm~\ref{alg:cac} summarizes the search. We use a population method because there is no useful gradient. The model is a black box, choosing which features to change is a discrete decision, and tree-based structural equations are flat almost everywhere. The first population of $\PopulationSize$ plans contains every single-feature action at the cheapest and the most expensive grid value, plus random plans with one to \MaxActions{} actions. In each generation, every plan is replayed through the SCM and scored with $J$. Every plan that clears the threshold and follows the rules goes into an archive, so a good plan found early is never lost. The best \ElitePercent\% of plans survive. The rest of the population is refilled by uniform crossover, small random jitter of values, and mutations that add, drop or swap an action. Each child is then snapped back onto the grids. If a child has more than \MaxActions{} actions, extra actions are dropped at random rather than by cost, so the population does not drift toward cheap plans that fail.
 
-End the search if it runs for more than \MaxGenerations{} generations or stagnates for over \SearchPatience{} generations. Up to $k=\CounterfactualCount$ varied recommendations from the Pareto archive are chosen for various mutable attributes. Fig.~\ref{fig:flowchart} illustrates the flowchart of the execution process. Quantile discrete search method finds solutions in non-convex spaces without using numerical derivatives in tree splits.
+The search stops after \MaxGenerations{} generations or after \SearchPatience{} generations with no improvement. It then returns up to $k=\CounterfactualCount$ archived plans in order of $J$, giving priority to plans that change different sets of features. Fig.~\ref{fig:flowchart} shows the loop.
 
+%======================================================================
 \section{Experimental Setup}
 \label{sec:protocol}
-In order to gauge interventional recourse within various data regimes, we establish a benchmark for four distinct tabular datasets with varying levels of dimensionality, density of causal graphs, and institutional requirements.
+We test recourse on four tabular datasets that differ in size, in how dense their causal graphs are, and in what kind of decision they model.
 
 \subsection{Datasets and Predictive Classifiers}
-We train gradient boosting decision trees via XGBoost~\cite{chen2016xgboost} on four canonical tabular datasets:
+On each dataset we train a gradient-boosted tree classifier with XGBoost~\cite{chen2016xgboost}:
 \begin{enumerate}
-\item \textbf{Adult Income~\cite{kohavi1996adult, dua2019uci}:} A 9-dimensional socio-economic demographic dataset where the objective variable is whether yearly income is more than \$50,000 (earning $\le \$50\mathrm{K}$ denotes adverse rejection).
-\item \textbf{Statlog German Credit~\cite{dua2019uci}:} A 15-dimensional financial risk database measuring consumer debt default (classification as bad credit denotes adverse rejection).
-\item \textbf{FICO HELOC~\cite{fico2018heloc}:} A 12-dimensional home equity credit dataset measuring financial delinquency (denial of credit line constitutes adverse rejection).
-\item \textbf{Pima Diabetes~\cite{smith1988diabetes}:} An 8-feature clinical diagnostic screening record inverted such that favorable recourse targets non-diabetic classification (\artifact{no_diabetes = 1 - Outcome}).
+\item \textbf{Adult Income~\cite{kohavi1996adult, dua2019uci}:} 9 socio-economic features. The favorable outcome is a yearly income above \$50,000; earning $\le \$50\mathrm{K}$ counts as a rejection.
+\item \textbf{Statlog German Credit~\cite{dua2019uci}:} 15 features describing a loan applicant. Being classed as a bad credit risk counts as a rejection.
+\item \textbf{FICO HELOC~\cite{fico2018heloc}:} 12 features from credit bureau records for home equity credit lines. Denial of the credit line counts as a rejection.
+\item \textbf{Pima Diabetes~\cite{smith1988diabetes}:} 8 clinical features. We flip the label so that the favorable outcome is a non-diabetic prediction (\artifact{no_diabetes = 1 - Outcome}).
 \end{enumerate}
 
 \begin{table*}[t]
-\caption{Benchmark datasets and predictive classification models. Dimensionality $d$ indicates features after preprocessing; queries indicate evaluated rejected test individuals; AUC is reported on the held-out test split.}
+\caption{Datasets and classifiers. $d$ is the number of features after preprocessing; ``Queries'' is the number of rejected test applicants we explain. Accuracy and AUC are measured on the held-out test split.}
 \label{tab:datasets}
 \centering\small
 \input{paper/generated/access/datasets}
 \end{table*}
 
-Table~\ref{tab:datasets} presents an overview of partition sizes, feature numbers, applicant numbers, and classifier performance. Test AUC varies from \GermanAuc{} in German Credit to \AdultAuc{} in Adult Income. The favorable target values are solely used as algorithmic goals, and no automated underwriting or medical endorsements are meant by them.
+Table~\ref{tab:datasets} lists the split sizes, feature counts, applicant counts and classifier quality. Each dataset uses an 80/20 train--test split, and Adult is first subsampled to 20,000 rows. The applicants we explain are the first test records, in index order, that the classifier rejects, up to 100 per dataset. German and Diabetes have only \GermanApplicants{} and \DiabetesApplicants{} such records. Every method explains the same people. Test AUC ranges from \GermanAuc{} on German Credit to \AdultAuc{} on Adult. The favorable labels are only search targets. They are not lending or medical advice.
 
 \subsection{Computational Environment and Hardware Testbed}
-The experiments were conducted locally on multi-core workstations, utilizing only publicly available Python libraries for scientific computing; no commercial cloud APIs were used. All SCM fits, model calls, and search trajectories remain fully deterministic and locally reproducible.
+All experiments ran locally on multi-core workstations with open-source Python libraries. No commercial cloud services or APIs were used. SCM fitting, model calls and searches use fixed seeds and can be rerun locally.
 
 \subsection{Hyperparameter Configuration}
-The hyperparameters for the algorithm are identical across all problem sets, specifically: population size of $\PopulationSize{}$, elite selection rate of $\ElitePercent{}\%$, $\MaxGenerations{}$ maximum generations, $\SearchPatience{}$ stall generations, $\GridPoints{}$ grid points for the quantiles, up to $\MaxActions{}$ concurrent actions, $\TargetMargin{}$ margin and $\epsilon=\FidelityTolerance{}$ fidelity tolerance. The main results are obtained with random seed number \artifact{42}, along with a 5-seed check (\artifact{42, 0, 1, 2, 3}) to quantify stochasticity. We measure computational effort using black-box model calls, not wall clock time.
+\CAC{} uses the same settings on every dataset: population size $\PopulationSize{}$, elite share $\ElitePercent{}\%$, at most $\MaxGenerations{}$ generations, patience of $\SearchPatience{}$ generations, $\GridPoints{}$ quantile grid points per feature, at most $\MaxActions{}$ actions per plan, a margin of $\TargetMargin{}$ and a fidelity tolerance of $\epsilon=\FidelityTolerance{}$. Main results use search seed \artifact{42}. A five-seed check (\artifact{42, 0, 1, 2, 3}) measures how much results move between runs. We report search effort as the number of black-box model calls rather than wall-clock time.
 
 \subsection{Baseline Recourse Algorithms}
-We benchmark \CAC{} against four established recourse algorithms under strictly identical immutability masks, action budgets, and directional bounds:
+All baselines use the same immutable features, the same limit of \MaxActions{} actions and the same direction rules as \CAC{}:
 \begin{enumerate}
-\item \textbf{Random Search:} Uniformly samples action subsets from legal quantile lattices, returning the minimum-effort candidate satisfying model acceptance.
-\item \textbf{Wachter-Style Optimization:} Performs multi-start L-BFGS-B on the continuous feature space, approximating model gradients numerically using finite differences.
-\item \textbf{DiCE-Random~\cite{mothilal2020dice}:} Draws diverse samples of counterfactual perturbations using determinantal point processes.
-\item \textbf{Grid Search (``Oracle'' Reference):} Exhaustively searches over all possible quantile shifts in ascending order of normalized effort until the available query budget is exhausted.
-\item \textbf{MINT~\cite{karimi2020imperfect}:} Operates in synthetic control domains where the true structural equations are given analytically, fitting the interventional assumptions of MINT.
+\item \textbf{Random search:} draws 1,000 random perturbations of the record inside the feature ranges. Each mutable feature is changed with probability 0.4. Draws that flip the model are kept, and the $k$ closest by range-scaled $L_1$ distance are returned.
+\item \textbf{Wachter-style optimization~\cite{wachter2017counterfactual}:} L-BFGS-B in feature space with up to 8 random restarts and at most 300 iterations per run. The weight on the prediction term grows tenfold until the decision flips. Gradients of the black box are estimated by finite differences.
+\item \textbf{DiCE-random~\cite{mothilal2020dice}:} the reference \artifact{dice-ml} library with its random-sampling generator, which draws diverse counterfactuals from the training distribution.
+\item \textbf{Grid reference (``oracle''):} lists candidate actions on the same quantile grids in increasing order of cost and stops once the cheapest flipping plans are proven on the grid. The search is capped at 200,000 model evaluations.
+\item \textbf{MINT~\cite{karimi2020imperfect}:} used only in the two synthetic worlds, where the true structural equations are known, as MINT assumes.
 \end{enumerate}
 
-Due to the query budget in Grid Search, the solution obtained from Grid Search corresponds to a bounded search and not a globally optimal one. Concurrently, our comparisons correspond to the implementations we use as references; other optimizers or penalty schemes would lead to other trade-offs.
+The grid reference is cheapest only within its grid, its action limit and its evaluation cap. It is not a global optimum. Our comparisons also reflect the specific implementations above. Other optimizers or penalty settings could give different trade-offs.
 
 \subsection{Statistical Significance Protocol}
-For the analysis of statistical significance with default seed 42, we apply exact two-sided McNemar tests with Holm correction for paired applications ($\alpha=0.05$). In order to assess inter-run variability in non-parametric terms, we calculate bootstrap difference distributions from 10,000 application groups with bootstrap seed 42.
+At the main seed (42) we compare \CAC{} with each baseline using exact two-sided McNemar tests on paired applicants, with Holm correction within each dataset ($\alpha=0.05$). To capture run-to-run variation, we also compute the usability gap over all seeds that both methods completed, with 95\% percentile intervals from 10,000 bootstrap resamples of applicants (bootstrap seed 42).
 
+%======================================================================
 \section{Results}
 \label{sec:results}
-Our empirical evaluation analyzes the gap between nominal validity and causal replay, computational query expenditures, multi-seed optimization failures, paired hypothesis tests, objective ablations, and causal graph sensitivity.
+We report the gap between proposal validity and usability, the cost of the plans and of the search, the multi-seed audit, the paired tests, the ablations and the sensitivity to the causal model.
 
 \subsection{Primary Benchmark Evaluation}
 \begin{table*}[t]
-\caption{Empirical evaluation of algorithmic recourse methods at search seed 42. Rates represent percentages of all queried individuals: recommendation validity ($V$), causal replay validity ($R$), actionability ($A$), state fidelity ($F$), and joint usability ($U = R \land A$). Action cost ($C$) is the mean scaled effort of the cheapest usable plan per successful applicant. Query count indicates mean black-box model evaluations per applicant.}
+\caption{Recourse results at search seed 42. All rates are percentages of all queried applicants: proposal validity ($V$), replay validity ($R$), actionability ($A$), state fidelity ($F$) and joint usability ($U = R \land A$). Cost is the mean scaled effort of the cheapest usable plan, over served applicants only. Queries is the mean number of black-box calls per applicant.}
 \label{tab:headline}
 \centering\small
 \input{paper/generated/access/headline}
 \end{table*}
 
-Table~\ref{tab:headline} presents the important performance measures for all the \TotalApplicants{} rejected candidates at seed 42. Fig.~\ref{fig:results} illustrates the resulting performance disparities alongside multi-seed spreads.
+Table~\ref{tab:headline} gives the main measures for all \TotalApplicants{} rejected applicants at seed 42, and Fig.~\ref{fig:results} plots the HELOC gap and the spread over seeds.
 
-Nominal proposal validity ($V$) and true joint usability ($U$) diverge sharply once evaluated on identical plans. While baselines on Adult, German, and Diabetes achieve high usability rates---with \CAC{}, Random, and DiCE all reaching 100\%---this performance drops sharply on the credit risk benchmark (HELOC):
+Proposal validity ($V$) and usability ($U$) can be very different numbers for the same method. On Adult, German and Diabetes, most methods do well, and \CAC{}, Random and DiCE all reach 100\% usability. HELOC is different:
 \begin{itemize}
-\item \textbf{Wachter-Style Optimization:} While reporting \HelocWachterValidity\% proposal validity ($V$), post-intervention causal replay ($R$) falls to \HelocWachterCausalvalidity\% and directional feasibility ($A$) to \HelocWachterActionability\%. When enforced jointly on the identical candidate plan, real-world usability ($U$) drops to just \HelocWachterUsable\%.
-\item \textbf{Random Search:} Yields \HelocRandomValidity\% nominal validity and \HelocRandomCausalvalidity\% replay success, but strict joint auditing drops effective usability to \HelocRandomUsable\%.
-\item \textbf{DiCE-Random:} Achieves 100.0\% nominal validity on paper, yet interventional propagation degrades replay acceptance to \HelocDiceCausalvalidity\%, leaving only \HelocDiceUsable\% joint usability.
-\item \textbf{\CAC{}:} Achieves \HelocCacUsable\% across all four evaluation axes: nominal validity, causal replay, directional feasibility, and joint usability.
+\item \textbf{Wachter-style optimization:} \HelocWachterValidity\% of applicants get a valid proposal ($V$). After replay, only \HelocWachterCausalvalidity\% are still approved ($R$), and only \HelocWachterActionability\% get a plan that follows the action rules ($A$). When both must hold on the same plan, usability ($U$) is \HelocWachterUsable\%.
+\item \textbf{Random search:} \HelocRandomValidity\% proposal validity and \HelocRandomCausalvalidity\% replay validity, but only \HelocRandomUsable\% usability.
+\item \textbf{DiCE-random:} 100.0\% proposal validity, but replay validity drops to \HelocDiceCausalvalidity\%, leaving \HelocDiceUsable\% usability.
+\item \textbf{Grid reference:} 100.0\% proposal validity and \HelocOracleUsable\% usability.
+\item \textbf{\CAC{}:} \HelocCacUsable\% on all five checks.
 \end{itemize}
 
-State coordinate fidelity ($F$) on HELOC drops to \HelocWachterStatefidelity\% for Wachter and \HelocDiceStatefidelity\% for DiCE, providing direct geometric proof that the mathematical coordinates generated by point-based optimizers drift severely from the empirical states produced by the data-generating process.
+State fidelity ($F$) on HELOC is \HelocWachterStatefidelity\% for Wachter and \HelocDiceStatefidelity\% for DiCE. For many applicants, the point the method promises and the record the person would actually reach differ by more than 10\% of the range of at least one feature.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=.98\textwidth]{results.pdf}
-\caption{Empirical benchmark outcomes across \TotalApplicants{} rejected test cases. (a) On HELOC, point-based counterfactual generators exhibit a severe usability gap, where high nominal validity fails once causal replay and directional constraints are enforced on the identical recommendation. (b) Multi-seed evaluations over \CacSeeds{} seeds expose stochastic vulnerabilities, including optimizer convergence exceptions in diabetes.}
+\caption{Results over \TotalApplicants{} rejected test applicants. (a) On HELOC, proposal validity is much higher than usability for every method except \CAC{}; the gap appears once causal replay and the action rules are checked on the same plan. (b) Range of \CAC{} usability over \CacSeeds{} search seeds. The Diabetes low point is the seed-3 run in which \DiabetesCacSeedFailures{} applicants failed with out-of-memory errors.}
 \label{fig:results}
 \end{figure*}
 
 \subsection{Action Effort and Computational Query Costs}
-Table~\ref{tab:headline} reports normalized action costs ($C$) and black-box query expenditures across all benchmarks. For \CAC{}, the average scaled effort of the lowest-cost viable plan is \AdultCacCost{} on Adult, \GermanCacCost{} on German, \HelocCacCost{} on HELOC, and \DiabetesCacCost{} on Diabetes.
+Table~\ref{tab:headline} also reports plan cost ($C$) and the number of model calls. The mean cost of \CAC{}'s cheapest usable plan is \AdultCacCost{} on Adult, \GermanCacCost{} on German, \HelocCacCost{} on HELOC and \DiabetesCacCost{} on Diabetes.
 
-Analysis of action cost is tricky and demands careful analysis. In the case of Adult, the Random algorithm locates the remedy at an even lesser average cost (\AdultRandomCost{}) than \CAC{} (\AdultCacCost{}). On the other hand, in the case of HELOC, \CAC{} incurs a lesser cost (\HelocCacCost{}) than both Random (\HelocRandomCost{}) and DiCE (\HelocDiceCost{}). More importantly, this is measured in cases where the process is successful. Wachter succeeds in merely 18 applicants in HELOC. This implies that the cost being low was due to the ease of the sample size. On the other hand, there are huge disparities in queries: Wachter requires between 7,314 and 52,953 queries per applicant, whereas \CAC{} needs only 835 to 1,313 queries, demonstrating that genetic search over discrete grids achieves valid recourse with much lower overhead.
+Cost has to be read with care, because it is averaged only over the applicants a method serves. \CAC{} is not the cheapest method. On Adult, Random finds plans that cost \AdultRandomCost{} on average, against \AdultCacCost{} for \CAC{}. Part of this gap comes from the plausibility term: in our ablation runs, switching it off lowers \CAC{}'s Adult cost to 0.1291. On HELOC, \CAC{} (\HelocCacCost{}) is cheaper than Random (\HelocRandomCost{}) and DiCE (\HelocDiceCost{}), and the grid reference is cheaper still (\HelocOracleCost{}) but serves only \HelocOracleUsable\% of applicants. Wachter's HELOC cost of \HelocWachterCost{} covers only the \HelocWachterCount{} applicants it serves, so it describes the easiest cases.
+
+Search effort differs far more. Wachter needs from 7,314.3 (Diabetes) to 52,953.4 (German) model calls per applicant. \CAC{} needs from 835.5 (Diabetes) to 1,312.8 (HELOC). Searching a discrete grid of actions reaches usable plans with far fewer queries than gradient search with numerical derivatives.
 
 \subsection{Multi-Seed Stability and Optimizer Auditing}
-Table~\ref{tab:seeds} tracks algorithmic stability across \CacSeeds{} distinct seeds (\artifact{42, 0, 1, 2, 3}). \CAC{} maintains flawless 100\% usability across all five runs on Adult, German, and HELOC.
+Table~\ref{tab:seeds} reports usability over the seeds \artifact{42, 0, 1, 2, 3}. \CAC{} stays at 100\% in every run on Adult, German and HELOC.
 
-Use of multiple random seeds highlights hidden issues of stability. For Diabetes, \CAC{} drops to \DiabetesCacSeedMin\% usability because of the failure to deal with math issues for the optimizer in seed 3, but remains at 100\% for all the seeds in Adult, German, and HELOC datasets. For DiCE, there is a related issue in that for Adult, the method drops to \AdultDiceSeedMin\% usability in seed 1 although in seed 42 it reaches 100\%. Due to strict runtime timeouts, Wachter, DiCE, and Grid completed \AdultDiceSeedCount{} seeds on Adult; reporting these completion tallies avoids misleading comparisons.
+Repeating the search shows problems that a single seed hides. On Diabetes, the seed-3 run of \CAC{} raised out-of-memory errors on \DiabetesCacSeedFailures{} of the \DiabetesApplicants{} applicants. We count these as failures, so that run scores \DiabetesCacSeedMin\% and the mean is \DiabetesCacSeedMean\%. DiCE shows a similar issue on Adult: it serves every applicant at seed 42 but none in its seed-2 run, even though that run logged no errors. On Adult, only \AdultDiceSeedCount{} seed runs were saved for Wachter, DiCE and the grid reference. We report these counts in the table instead of filling the gaps.
 
 \begin{table*}[t]
-\caption{Multi-seed recourse stability across five random seeds (\artifact{42, 0, 1, 2, 3}). Values report mean [minimum, maximum] usability percentages, with the number of completed seed runs in parentheses.}
+\caption{Usability over five search seeds (\artifact{42, 0, 1, 2, 3}). Each cell gives the mean [minimum, maximum] usability in percent, with the number of completed seed runs in parentheses.}
 \label{tab:seeds}
 \centering\footnotesize
 \input{paper/generated/access/seeds}
 \end{table*}
 
 \begin{table*}[t]
-\caption{Paired applicant-level statistical significance tests and bootstrap confidence intervals. Paired differences and bootstrap percentile intervals are computed across shared random seeds; $p$-values reflect exact two-sided McNemar tests on seed 42 with Holm familywise error rate adjustment.}
+\caption{Paired applicant-level tests. $b/c$ counts applicants served only by \CAC{} ($b$) or only by the baseline ($c$) at seed 42; Holm $p$ is the exact two-sided McNemar test at seed 42 with Holm correction within each dataset. The gap is the mean paired usability difference (\CAC{} minus baseline) over shared seeds, with a 95\% applicant-cluster bootstrap interval.}
 \label{tab:statistics}
 \centering\footnotesize
 \input{paper/generated/access/statistics}
 \end{table*}
 
 \subsection{Statistical Hypothesis Testing}
-Table~\ref{tab:statistics} reports applicant-level paired significance tests. Using default seed 42, the exact two-sided McNemar test with Holm corrections for the familywise error rate shows \CAC{} to be significantly better than all of its comparison baselines on HELOC: Wachter ($p < 0.001$), Random ($p < 0.001$), DiCE ($p < 0.001$), and Grid ($p < 0.001$). Using German Credit, \CAC{} is significantly superior to Wachter ($p = 2.44 \times 10^{-4}$), while using Adult Income, it is significantly better than Grid ($p = 9.77 \times 10^{-4}$). Other primary seed tests do not become significant after Holm correction.
+Table~\ref{tab:statistics} gives the paired tests. At seed 42, after Holm correction, \CAC{} serves significantly more applicants than every baseline on HELOC: Wachter ($p = 1.65 \times 10^{-24}$), DiCE ($p = 3.58 \times 10^{-7}$), Random ($p = 9.54 \times 10^{-7}$) and the grid reference ($p = 1.53 \times 10^{-5}$). It also beats Wachter on German ($p = 2.44 \times 10^{-4}$) and the grid reference on Adult ($p = 9.77 \times 10^{-4}$). No other seed-42 comparison is significant after correction.
 
-Resampled bootstrap distributions using 10,000 applicant clusters account for run-to-run stochasticity that single seed tests do not. On Diabetes, even though it is tied with DiCE using seed 42, \CAC{}'s bootstrap difference against DiCE is actually negative due to the optimizer exception using seed 3. On Adult, DiCE's bootstrap confidence interval has extreme variance ($[+25.0, +25.0]$) because of its total failure run.
+The bootstrap gaps include the run-to-run variation that a single-seed test cannot see. On Diabetes, \CAC{} ties DiCE and the grid reference at seed 42. Over all seeds, however, the gap is negative against both: $-5.1$ points against DiCE and $-5.6$ points against the grid reference, with intervals that exclude zero. This is the cost of the seed-3 memory failures. On Adult, the interval against DiCE is the single value $[+25.0, +25.0]$. Every applicant has the same pattern, served by DiCE in three runs and by none in the fourth, so resampling applicants cannot change the gap.
 
 \subsection{Component Ablation Analysis}
-Table~\ref{tab:ablation} isolates the individual contributions of our multi-objective terms, at seed 42. If we disable causal updates and measure candidate scores via coordinate moves alone, usability drops to 95.0\% for Adult and 96.0\% for HELOC, while remaining at 100\% for German and Diabetes. This is due to the fact that causal replay is important in the context of shifted attributes influencing downstream features, but in loose graphs naive moves are possible with little to no penalty.
+Table~\ref{tab:ablation} removes parts of the objective one at a time, at seed 42. If the search scores plans on their direct moves only, without causal propagation, usability falls to 95.0\% on Adult and 96.0\% on HELOC and stays at 100\% on German and Diabetes. Replay matters where changed features have strong downstream effects. Where the graph is loose, ignoring it costs little.
 
-Disabling the action effort term ($\lambda_c=0$) increases the normalized effort of all datasets, as Adult effort rises from \AdultCacCost{} to 0.2467. The reason for this is that effort is an actual objective guiding the mutation process to avoid friction-heavy actions. Conversely, disabling the soft feasibility penalty ($\lambda_f=0$) does not affect results whatsoever since hard coordinate projection guarantees feasibility.
+Removing the cost term ($\lambda_c=0$) makes plans more expensive on every dataset; on Adult, cost rises from \AdultCacCost{} to 0.2467. The cost term really does steer the search toward easier plans. Removing the feasibility penalty ($\lambda_f=0$) changes nothing at all, because every candidate is already snapped onto legal actions before it is scored.
 
 \begin{table}[t]
-\caption{Component ablation analysis of the \CAC{} objective function at seed 42. Usability ($U$) and action effort ($C$) are evaluated across causal propagation, action cost, and feasibility penalty ablations.}
+\caption{Ablation of the \CAC{} objective at seed 42. ``No prop.'' scores plans without causal propagation; ``No cost term'' sets $\lambda_c=0$. Ratio is the cost without the cost term divided by the full cost.}
 \label{tab:ablation}
 \centering\footnotesize\setlength{\tabcolsep}{3pt}
 \input{paper/generated/access/ablation}
 \end{table}
 
 \subsection{Causal Model Sensitivity and Synthetic Audits}
-The sensitivity of recourse plans to the fitted structural equation models is shown in Table~\ref{tab:refit}. When compared to the refitted models, \CAC{}'s usability becomes \AdultRefitUsable\% for Adult and \HelocRefitUsable\% for HELOC, but it remains 100\% for German and Diabetes. At the recommendation-level analysis, the plan survivability suffers a lot more, because only 73.0\% of Adult recommendations and 79.4\% of HELOC recommendations survive refitted replay. Applicant-level usability stays higher simply because an individual needs only one surviving plan among their top $k$ candidates. Since the refitted equations were trained on overlapping data segments, the decrease indicates a conservative estimate of the sensitivity.
+Table~\ref{tab:refit} shows what happens when \CAC{}'s plans are replayed through refitted structural equations. Applicant-level usability falls to \AdultRefitUsable\% on Adult and \HelocRefitUsable\% on HELOC and stays at 100\% on German and Diabetes. Individual plans suffer more: only 73.0\% of Adult plans and 79.4\% of HELOC plans still work under the refitted equations. Usability per applicant stays higher because one surviving plan out of $k$ is enough. The refitted equations were trained on data that overlaps with the original fit, so this is not a fully independent test. The true sensitivity is probably larger.
 
-In Reach and Block simulated worlds (Table~\ref{tab:known}), where the true structural equations are analytically known, \CAC{} and MINT show 100\% usability in Reach and \BlockCacUsable\% in Block. In Block, \BlockUnreachable{} out of \BlockApplicants{} persons are unreachable because of structural constraints. MINT uses less intervention effort in both conditions, which demonstrates that \CAC{} does not inherently guarantee minimal-effort recourse.
+In the synthetic Reach and Block worlds (Table~\ref{tab:known}), the true equations are known. \CAC{} and MINT both reach 100\% usability in Reach and \BlockCacUsable\% in Block. Block is built so that \BlockUnreachable{} of its \BlockApplicants{} applicants cannot reach approval by any allowed action. Both methods also miss some of the remaining applicants. MINT finds cheaper plans in both worlds, so \CAC{} does not guarantee the lowest-effort recourse.
 
-Lastly, Table~\ref{tab:scm} gives observational evaluations on the assumed DAGs. For German and HELOC, many edges do not have observational orientation backing, which indicates that the assumed causal graphs are structural assumptions and not immutable natural laws.
+Finally, Table~\ref{tab:scm} checks the assumed graphs against the observational data. On German and HELOC, many edges have no observational support for their direction. The graphs are modeling assumptions, not established facts about the world.
 
 \subsection{Result Checks and Verification Protocol}
-To ensure reproducibility and safeguard against artifact corruption, all findings were audited against four operational checks:
+To guard against errors in the saved results, every reported number passed four checks:
 \begin{enumerate}
-\item \textbf{Fixed Query Alignment:} Each procedure is tested using the same group of \TotalApplicants{} test persons who had been rejected at all benchmarks, preventing any form of sample bias.
-\item \textbf{Causal State Replay:} All proposed interventions are piped through non-linear SCM equations $\Replay(x, a)$ to emulate downstream updates prior to classifier scoring.
-\item \textbf{Coupled Joint Usability:} An applicant is marked as served only if the same plan fulfills both classifier acceptance ($R=1$) and feasibility constraints ($A=1$).
-\item \textbf{Software Test Coverage:} The processing pipeline cleared \TestsPassed{} automatic unit and property tests with \TestsSkipped{} documented skip, guaranteeing algorithmic and statistical consistency across all generated assets.
+\item \textbf{Same applicants:} every method is scored on the same \TotalApplicants{} rejected test applicants, so no method gets an easier sample.
+\item \textbf{Fresh replay:} all saved plans of the main study were replayed again through the SCM $\Replay(x, a)$ and the classifier, and the results matched Table~\ref{tab:headline}. The synthetic worlds kept only summary results, so Table~\ref{tab:known} was checked against those summaries.
+\item \textbf{Same-plan usability:} an applicant counts as served only when one plan has both $R=1$ and $A=1$. Failed or empty runs stay in the denominator.
+\item \textbf{Software tests:} the pipeline passes \TestsPassed{} automated unit and property tests, with \TestsSkipped{} documented skip.
 \end{enumerate}
 
-Section~\ref{sec:discussion} examines the mechanical causes of these results and discusses the pipeline limitations.
+Section~\ref{sec:discussion} explains these results and the limits of the pipeline.
 
+%======================================================================
 \section{Discussion}
 \label{sec:discussion}
-The empirical results indicate that recourse viability depends critically on how strongly features interact within the underlying domain.
+Whether a recourse plan survives depends mostly on how strongly the features of a domain affect each other.
 
 \subsection{Mechanistic Interpretation of Empirical Findings}
-The results presented here illustrate why nominal validity is not a good substitute for an effective remedy. For HELOC, Wachter achieves a proposal validity of \HelocWachterValidity\%, while the actual joint usability drops to \HelocWachterUsable\%. This drastic difference in outcomes is easy to explain: point-based optimizers can take advantage of decision boundaries by considering features independently. But in the domain of credit underwriting, a customer cannot improve their repayment behavior without impacting the revolving utilization and credit inquiries at the same time. Once the effects spill over into the equation, the end result either gets rejected or violates directionality assumptions. This divergence explains the gap between $V$ and $U$, proving that unconstrained mathematical perturbations cannot be assumed to reflect physical actions.
+The results show that proposal validity is a poor stand-in for real recourse. On HELOC, Wachter reaches \HelocWachterValidity\% proposal validity but \HelocWachterUsable\% usability. The reason is simple. A point-based optimizer moves features one by one and stops as soon as it crosses the decision boundary. In the HELOC graph, several features cannot be set directly because they are computed from others. Opening new accounts changes the average account age, the number of accounts changes the share of accounts with a balance, and both feed the external risk score. When replay recomputes these descendants, the record often slips back below the threshold, or the plan breaks a direction rule. This is the gap between $V$ and $U$: a point in feature space is not the same as an action in the world.
 
 \begin{table}[t]
-\caption{Sensitivity analysis tracking recourse survival under refitted structural causal equations. Usability ($U$) measures applicant-level recourse retention, whereas survival rate ($^{*}$Survival) tracks the percentage of individual recommendations that survive causal replay under refitted mechanisms.}
+\caption{Plans replayed through refitted structural equations. $U$ is applicant-level usability under the original (own) and refitted equations; Survival$^{*}$ is the share of individual plans that still work after refitting.}
 \label{tab:refit}
 \centering\footnotesize
 \input{paper/generated/access/refit}
 \end{table}
 
 \begin{table}[!t]
-\caption{Auditing recourse in synthetic benchmark environments with analytically specified data-generating equations. Usability ($U$) reflects the percentage of applicants successfully served under empirical vs. true SCMs, survival rate ($^{*}$Survival) tracks preserved candidate plans, and cost denotes the average scaled effort among viable recommendations under ground truth.}
+\caption{Synthetic worlds with known structural equations. $U$ is usability under the method's own SCM and under the true SCM; Survival$^{*}$ is the share of plans that still work under the true SCM; cost is the mean scaled effort of usable plans under the true SCM.}
 \label{tab:known}
 \centering\footnotesize\setlength{\tabcolsep}{3pt}
 \input{paper/generated/access/known}
 \end{table}
 
 \begin{table}[!t]
-\caption{Observation-based validation of assumed causal DAGs. ``Actions'' is the number of modifiable variables; ``Supported'' is the number of structural links validated via observational orientation criteria; ``CI upheld'' is the proportion of non-rejected conditional independence tests. These tests measure consistency with reality but do not imply physical causality.}
+\caption{Observational checks of the assumed causal graphs. ``Actions'' is the number of features a person can change; ``Supported'' is the number of edges whose direction is supported by observational orientation tests; ``CI upheld'' is the number of conditional independence tests not rejected. Agreement with the data does not prove causation.}
 \label{tab:scm}
 \centering\footnotesize
 \input{paper/generated/access/scm}
 \end{table}
 
-Surprisingly, non-causal approaches work well on both Adult Income and German Credit domains. The reason becomes clear upon looking closer at the graphs (Table~\ref{tab:scm}): in both cases, the graphs have weak connections between actionable variables. In such a domain, it just happens that coordinate movement parallels the real causal propagation process. Therefore, heuristics help, but in this case, causal modeling is required due to the dense coupling of the features.
+Methods that ignore causality do well on Adult, German and Diabetes. In these datasets, the changes that flip the model seem to have small knock-on effects, so ignoring the graph costs little. The ablation agrees: without causal propagation, \CAC{} keeps 100\% usability on German and Diabetes and loses only five points on Adult. Simple heuristics can be enough in such domains. When features are tightly linked, as in HELOC, causal replay is needed.
 
 \subsection{Methodological and Data Preprocessing Limitations}
 \label{sec:limitations}
-A meticulous analysis at the code level identified three common data hygiene procedures found in recourse research that need investigation:
+A code-level review of our own pipeline found three problems that are common in recourse research:
 \begin{enumerate}
-\item \textbf{Test-Gated Hyperparameter Decisions:} In standard procedures, the test set AUC was checked to determine when to perform hyperparameter tuning. Even as the inner cross-validation folds were used for optimization purposes, checking if search is to be done based on test split performance results in data leakage.
-\item \textbf{Pre-Split Feature Imputation:} Imputation of missing values for HELOC and Diabetes cases was done using the median for the columns before the train-test split. Beyond this, diabetes cleaning leveraged class-conditional patterns to flag sentinel missingness, potentially allowing label information to leak across evaluation boundaries.
-\item \textbf{Physiological Validity of Diabetes Recourse:} Inverting classification targets (\artifact{no_diabetes = 1 - Outcome}) and treating diagnostic clinical measurements (glucose, insulin, blood pressure, BMI) as directly actionable dials contradicts medical reality. Biomarkers are clinical signs of underlying metabolic processes, not voluntary personal decisions~\cite{smith1988diabetes}. We retain Pima Diabetes solely to reproduce benchmark comparisons established in prior recourse literature~\cite{pawelczyk2021carla, klaise2021alibi}, emphasizing that these feature changes must never be interpreted as therapeutic interventions.
+\item \textbf{Tuning triggered by test results:} the training script runs a hyperparameter search (50 random draws, 3-fold cross-validation) only when test AUC falls below a target. The search itself uses inner cross-validation, but the decision to run it looks at the test split, which leaks test information.
+\item \textbf{Imputation before the split:} missing values in HELOC and Diabetes were filled with column medians before the train--test split. For Diabetes, the cleaning step also uses label patterns to spot values that were already imputed in the source copy, so some label information may cross the split.
+\item \textbf{Diabetes recourse is not medical advice:} flipping the label (\artifact{no_diabetes = 1 - Outcome}) and treating glucose, insulin, blood pressure and BMI as things a person can set directly does not match medicine. These are signs of underlying body processes, not choices~\cite{smith1988diabetes}. We keep Pima Diabetes only because earlier recourse work uses it as a benchmark~\cite{pawelczyk2021carla, klaise2021alibi}. Its suggested changes must never be read as treatment.
 \end{enumerate}
+These problems affect the classifiers we explain. All methods still face the same models and the same applicants, so the comparison stays paired, but the absolute numbers should be read with these problems in mind.
 
 \subsection{Threats to Validity}
-Some considerations must be taken into account when examining our results. Firstly, the distance function $C(x, a)$ is limited to taking into account only differences between normalized coordinates and not the actual emotional distress, financial burden, or time required to make any life changes. Secondly, the numerical gradients of decision trees operate in an environment of plateau-like loss surfaces, putting continuous optimizers at a significant disadvantage. Thirdly, our causal graphs can be seen as structural assumptions, and not physical laws of nature (Table~\ref{tab:scm}). When one makes an incorrect assumption about a causal graph, he will still lose when using it in a replay situation.
+Several points limit our conclusions. First, the cost $C(x, a)$ measures distance in normalized features. It does not capture the stress, money or time that real life changes take. Second, tree models give flat loss surfaces, which puts gradient-based methods such as Wachter at a disadvantage. Third, our causal graphs are assumptions, not laws of nature (Table~\ref{tab:scm}); if a graph is wrong, plans that pass replay can still fail in practice. Fourth, the refit audit reuses overlapping training data. Some seed runs are also missing, and the Diabetes \CAC{} run at seed 3 failed because of memory errors rather than the search itself.
 
+%======================================================================
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
-In the \TotalApplicants{} failed test examples from four tabular environments and two synthetic settings, our analysis demonstrates that nominal validity is a poor measure of practical utility. On the FICO HELOC dataset, traditional techniques exhibit high validity but joint usability falls drastically to only \HelocWachterUsable\%. Using \CAC{}, joint usability of the interventions on all benchmarks is 100\% by optimizing directly over valid intervention grids in a causal setup. Furthermore, our multiple seeds audit reveals optimization convergence issues in the diabetes problem, and our sensitivity analysis reveals performance degradation in causal equation refitting. All future benchmarking exercises should demand joint usability on identical plans, strict data separation, and explicit accounting for causal uncertainty.
+Across \TotalApplicants{} rejected test applicants from four tabular datasets and two synthetic worlds, proposal validity turned out to be a poor measure of whether recourse actually helps. On FICO HELOC, standard methods often propose valid points, yet Wachter-style search leaves only \HelocWachterUsable\% of applicants with a plan that works. By searching directly over legal actions and replaying each one through a causal model, \CAC{} reaches 100\% usability on every dataset at the main seed. The extra checks also show its limits. The Diabetes result drops when one seed run fails, usability falls when the structural equations are refitted, and \CAC{} does not always find the cheapest plan. Future benchmarks should require usability on the same plan, keep test data strictly separate, and report how much their conclusions depend on the assumed causal model. Future work should test recourse under several plausible graphs and with real users.
 
 \section*{Acknowledgment}
-The authors thank the School of Computer Science and Engineering and Department of Computational Intelligence at VIT, Vellore, for computing facilities and research support.
+The authors thank the School of Computer Science and Engineering and the Department of Computational Intelligence at VIT, Vellore, for computing facilities and research support.
 
 \begin{thebibliography}{00}\setlength{\itemsep}{-2.5pt}\setlength{\parskip}{0pt}
 \bibitem{karimi2022survey}
@@ -614,20 +624,15 @@ A. Van Looveren and J. Klaise,
 ``Interpretable counterfactual explanations guided by prototypes,''
 in \emph{Proc. Eur. Conf. Mach. Learn. Knowl. Discov. Databases (ECML PKDD)}, 2021, pp. 650--665.
 
-\bibitem{klaise2021alibi}
-J. Klaise, A. Van Looveren, G. Vacanti, and A. Coca,
-``Alibi Explain: Algorithms for explaining machine learning models,''
-\emph{J. Mach. Learn. Res.}, vol. 22, no. 181, pp. 1--7, 2021.
+\bibitem{deb2002nsga}
+K. Deb, A. Pratap, S. Agarwal, and T. Meyarivan,
+``A fast and elitist multiobjective genetic algorithm: {NSGA-II},''
+\emph{IEEE Trans. Evol. Comput.}, vol. 6, no. 2, pp. 182--197, 2002.
 
 \bibitem{dandl2020multi}
 S. Dandl, C. Molnar, M. Binder, and B. Bischl,
 ``Multi-objective counterfactual explanations,''
 in \emph{Proc. Parallel Problem Solving from Nature (PPSN)}, 2020, pp. 448--469.
-
-\bibitem{deb2002nsga}
-K. Deb, A. Pratap, S. Agarwal, and T. Meyarivan,
-``A fast and elitist multiobjective genetic algorithm: {NSGA-II},''
-\emph{IEEE Trans. Evol. Comput.}, vol. 6, no. 2, pp. 182--197, 2002.
 
 \bibitem{chen2016xgboost}
 T. Chen and C. Guestrin,
@@ -653,22 +658,27 @@ Univ. California, Irvine, School Inf. Comput. Sci., 2019. [Online]. Available: \
 J. W. Smith, J. E. Everhart, W. C. Dickson, W. C. Knowler, and R. S. Johannes,
 ``Using the {ADAP} learning algorithm to forecast the onset of diabetes mellitus,''
 in \emph{Proc. Annu. Symp. Comput. Appl. Med. Care}, 1988, pp. 261--265.
+
+\bibitem{klaise2021alibi}
+J. Klaise, A. Van Looveren, G. Vacanti, and A. Coca,
+``Alibi Explain: Algorithms for explaining machine learning models,''
+\emph{J. Mach. Learn. Res.}, vol. 22, no. 181, pp. 1--7, 2021.
 \end{thebibliography}
 
 \begin{IEEEbiography}{Rishabh Kumar}
-is currently pursuing the B.Tech degree in Computer Science and Engineering with the School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India (Reg. No.: 24BCE0740). He led the primary research and development of this work, contributing to Sections I, II, III, IV-B--E, V-A--D, V-F, VI-A--B, and VII, encompassing the theoretical formulation, evolutionary search algorithm, primary benchmark audits, multi-seed evaluations, hypothesis testing, ablations, verification checks, and manuscript writing. His research interests include explainable artificial intelligence, algorithmic recourse, and machine learning auditing.
+is currently pursuing the B.Tech. degree in Computer Science and Engineering with the School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India (Reg. No.: 24BCE0740). He led the research and development of this work and contributed to Sections I, II, III, IV-B--E, V-A--D, V-F, VI-A--B, and VII, covering the problem formulation, the evolutionary search, the main benchmark audits, the multi-seed runs, the statistical tests, the ablations, the verification checks and the writing. His research interests include explainable artificial intelligence, algorithmic recourse and auditing of machine learning systems.
 \end{IEEEbiography}
 
 \begin{IEEEbiography}{Shashwat Karn}
-is currently pursuing the B.Tech degree in Computer Science and Engineering with the School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India (Reg. No.: 24BCE0552). He contributed to Section V-E and Section VI-C, focusing on structural causal graph sensitivity under refitted equations and validity threat analysis. His research interests include structural causal models, counterfactual explanations, and automated decision-making.
+is currently pursuing the B.Tech. degree in Computer Science and Engineering with the School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India (Reg. No.: 24BCE0552). He contributed to Sections V-E and VI-C, on the sensitivity of recourse to refitted structural equations and on threats to validity. His research interests include structural causal models, counterfactual explanations and automated decision-making.
 \end{IEEEbiography}
 
 \begin{IEEEbiography}{Anubhav Bhattacharya}
-is currently pursuing the B.Tech degree in Computer Science and Engineering with the School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India (Reg. No.: 24BCE2824). He assisted with Section IV-A, conducting tabular dataset attribute verification, diagnostic label preprocessing checks, and baseline parameter compilation. His research interests include model interpretability and robust machine learning systems.
+is currently pursuing the B.Tech. degree in Computer Science and Engineering with the School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India (Reg. No.: 24BCE2824). He contributed to Section IV-A, checking the dataset attributes, the outcome labels and the preprocessing, and compiling the baseline settings. His research interests include model interpretability and reliable machine learning systems.
 \end{IEEEbiography}
 
 \begin{IEEEbiography}{Navamani T M}
-received the Ph.D. degree in Computer Science and Engineering. She is currently a Professor Grade 1 with the Department of Computational Intelligence, School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India. Her research interests encompass computational intelligence, machine learning, data mining, and explainable decision systems.
+received the Ph.D. degree in Computer Science and Engineering. She is currently a Professor Grade 1 with the Department of Computational Intelligence, School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India. Her research interests include computational intelligence, machine learning, data mining and explainable decision systems.
 \end{IEEEbiography}
 
 \EOD

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAC · recourse desk</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="mark">
+    <span class="mark-cac">CAC</span>
+    <span class="mark-sub">recourse<br>desk</span>
+  </div>
+  <nav class="folders" id="dsTabs"></nav>
+  <nav class="switch" role="tablist">
+    <button class="view on" data-view="one">One applicant</button>
+    <button class="view" data-view="crowd">100 applicants</button>
+  </nav>
+</header>
+
+<main id="one" class="screen">
+  <section class="files">
+    <span class="files-lbl">FILE</span>
+    <div class="strip" id="people"></div>
+    <button class="tag tool" id="btnRandom" title="Random rejected applicant">⚄ random</button>
+    <button class="tag tool" id="btnDescribe" title="Describe your own applicant">✎ build your own</button>
+  </section>
+
+  <section class="stage">
+    <aside class="side sheet" id="sliders"></aside>
+
+    <section class="center">
+      <div class="sheet drafting" id="graphWrap">
+        <div class="sheet-head">
+          <span class="sec">§1</span><span class="ttl">What depends on what</span>
+          <div class="key">
+            <span><i class="k you"></i>you changed</span>
+            <span><i class="k knock"></i>knock-on</span>
+            <span><i class="k lock"></i>can't set directly</span>
+            <span><i class="k cause"></i>causes</span>
+            <span><i class="k effect"></i>effects</span>
+          </div>
+        </div>
+        <svg id="graph" preserveAspectRatio="xMidYMid meet" aria-label="What depends on what"></svg>
+        <div class="pop" id="pop" hidden></div>
+        <div class="bubble" id="bubble" hidden>start here — click</div>
+      </div>
+      <div class="advice">
+        <div class="advice-head">
+          <span class="sec">§3</span><span class="ttl" id="askWord">Get me approved</span>
+          <button class="key-btn" id="btnPlayAll">▸ try all four</button>
+        </div>
+        <div class="slips" id="cards"></div>
+      </div>
+    </section>
+
+    <aside class="right">
+      <div class="sheet dial-card">
+        <div class="sheet-head"><span class="sec">§2</span><span class="ttl">The decision</span></div>
+        <svg id="gauge" aria-label="Chance"></svg>
+        <div class="stamp" id="stamp"></div>
+        <div class="legend no-ghost" id="gaugeLegend">
+          <span><i class="nd solid"></i>reality</span>
+          <span><i class="nd ghost"></i><b id="ghostWord">promised</b></span>
+        </div>
+      </div>
+      <div class="receipt" id="why"></div>
+      <div class="right-actions">
+        <button class="key-btn light" id="btnReset">↺ reset</button>
+        <button class="key-btn" id="btnDone" hidden>✓ use this applicant</button>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<main id="crowd" class="screen" hidden>
+  <section class="crowd-head">
+    <div class="seg" id="crowdMode">
+      <button data-mode="first" class="on">first advice</button>
+      <button data-mode="best">best of 5</button>
+    </div>
+    <button class="key-btn big" id="btnCrowdPlay">▸ everyone follows the advice</button>
+    <div class="crowd-key">
+      <span><i class="mk works"></i>approved</span>
+      <span><i class="mk backfires"></i>followed it, didn't work</span>
+      <span><i class="mk impossible"></i>advice can't be followed</span>
+    </div>
+  </section>
+  <section class="crowd-grid" id="crowdGrid"></section>
+  <p class="dots-hint">click any mark to replay that applicant</p>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -22,7 +22,7 @@ export PYTHONPATH
 # stages whose inputs have not changed. Delete .build/ (or `make clean`) to force.
 STAMP := .build
 
-.PHONY: all paper test app clean clean-all help prepare smoke significance research decircular known_scm
+.PHONY: all paper test app demo clean clean-all help prepare smoke significance research decircular known_scm
 .DEFAULT_GOAL := help
 
 # --------------------------------------------------------------------------- #
@@ -154,6 +154,10 @@ test:
 app:
 	$(PY) -m streamlit run app/app.py
 
+# Demo v2: live, visual, interactive (http://127.0.0.1:8600).
+demo:
+	$(PY) -m demo_v2
+
 # Remove generated artifacts but keep raw data (data/raw) and source.
 clean:
 	rm -rf $(STAMP)
@@ -173,7 +177,7 @@ clean-all: clean
 	@echo "Cleaned models and processed data too."
 
 help:
-	@echo "Targets: all | research | prepare | smoke | significance | decircular | known_scm | paper | test | app | clean | clean-all"
+	@echo "Targets: all | research | prepare | smoke | significance | decircular | known_scm | paper | test | app | demo | clean | clean-all"
 	@echo "  make all          - run the full deterministic pipeline (data..figures..significance)"
 	@echo "  make research     - alias for 'all' (the full study)"
 	@echo "  make prepare      - data -> models -> SCMs -> cost models (experiment inputs only)"
@@ -184,4 +188,5 @@ help:
 	@echo "  make paper        - build the canonical paper/main.pdf (needs TeX Live; depends on the full artifact set)"
 	@echo "  make test         - run the test suite"
 	@echo "  make app          - launch the Streamlit demo over stored results"
+	@echo "  make demo         - launch demo v2 (live replay of advice, http://127.0.0.1:8600)"
 	@echo "  make clean        - remove generated artifacts (keeps raw data + models)"

@@ -36,6 +36,8 @@ seaborn==0.13.2
 # --- notebooks & demo app (optional) -------------------------------------
 nbformat==5.11.1
 streamlit==1.63.0
+fastapi>=0.110          # demo v2 (python -m demo_v2)
+uvicorn>=0.29
 
 # --- tests ----------------------------------------------------------------
 pytest==9.0.2
