@@ -190,3 +190,18 @@ help:
 	@echo "  make app          - launch the Streamlit demo over stored results"
 	@echo "  make demo         - launch demo v2 (live replay of advice, http://127.0.0.1:8600)"
 	@echo "  make clean        - remove generated artifacts (keeps raw data + models)"
+
+# --------------------------------------------------------------------------- #
+# v2: hygiene rerun, twin-world ground truth, CAC-R, and the IEEE Access paper.
+# All outputs go under runs/v2/ (see docs/PREREGISTRATION_v2*.md).
+# --------------------------------------------------------------------------- #
+.PHONY: v2 v2-paper
+v2:
+	bash run_v2_phase0.sh
+	bash run_v2_twin.sh
+	bash run_v2_audits.sh
+
+v2-paper:
+	$(PY) -m pytest -q -p no:cacheprovider --junitxml paper/verification/pytest.xml
+	$(PY) paper/build_v2_evidence.py
+	tectonic -Z search-path=paper/ieee-access --keep-logs --outdir output/pdf main.tex

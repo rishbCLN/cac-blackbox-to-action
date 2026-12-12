@@ -48,25 +48,36 @@ class Config(BaseSettings):
 
     # ------------------------------------------------------------------ data
     TEST_SIZE: float = 0.2
+    #: Per-dataset test share.  The two small datasets get a larger test split so
+    #: that more rejected applicants can be explained (v2, Phase 0).
+    TEST_SIZES: dict[str, float] = Field(
+        default_factory=lambda: {"german": 0.3, "diabetes": 0.3}
+    )
     #: Rows sub-sampled from very large datasets to keep the pipeline fast.
     MAX_ROWS: int = 20_000
 
     # ----------------------------------------------------------- black box
     BLACKBOX_TYPE: Literal["xgb", "mlp"] = "xgb"
-    #: Minimum test AUC per dataset; below this ``train.py`` runs a search.
+    #: Reference test AUC per dataset.  Reported only: since v2 the decision to
+    #: tune is never taken from test performance (see ``TUNE_ALWAYS``).
     AUC_TARGETS: dict[str, float] = Field(
         default_factory=lambda: {"adult": 0.90, "german": 0.75, "heloc": 0.75,
                                 "diabetes": 0.80}
     )
     TUNE_N_ITER: int = 50
     TUNE_CV: int = 3
+    #: Always run the hyper-parameter search and choose between default and tuned
+    #: settings on training-split cross-validation only.  The test split is used
+    #: once, for the final report.
+    TUNE_ALWAYS: bool = True
     #: Probability above which the positive class is predicted.
     DECISION_THRESHOLD: float = 0.5
 
     # --------------------------------------------------------------- methods
     N_COUNTERFACTUALS: int = 5
-    #: Number of negatively-classified test instances explained per dataset.
-    N_QUERY_INSTANCES: int = 100
+    #: Maximum number of negatively-classified test instances explained per
+    #: dataset.  Datasets with fewer rejected test rows use all of them.
+    N_QUERY_INSTANCES: int = 500
     #: Maximum number of simultaneous *actions* (interventions) CAC may take.
     MAX_ACTIONS: int = 3
 
@@ -101,7 +112,7 @@ class Config(BaseSettings):
     #: Seeds handed to the stochastic searches for the significance study (§9.6).
     #: The first is the canonical run every other table uses, so a single-seed
     #: result is a strict subset of the multi-seed one.
-    SIGNIFICANCE_SEEDS: tuple[int, ...] = (42, 0, 1, 2, 3)
+    SIGNIFICANCE_SEEDS: tuple[int, ...] = (42, 0, 1, 2, 3, 4, 5, 6, 7, 8)
 
     # --------------------------------------------------------------- logging
     LOG_LEVEL: str = "INFO"
@@ -129,6 +140,9 @@ class Config(BaseSettings):
             self.LOG_DIR,
         ):
             p.mkdir(parents=True, exist_ok=True)
+
+    def test_size(self, dataset: str) -> float:
+        return float(self.TEST_SIZES.get(dataset, self.TEST_SIZE))
 
     def auc_target(self, dataset: str) -> float:
         return self.AUC_TARGETS.get(dataset, 0.75)

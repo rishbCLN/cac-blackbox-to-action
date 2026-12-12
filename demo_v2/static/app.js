@@ -6,6 +6,7 @@ const METHODS = [
   { id: "dice", name: "DiCE", tag: "diverse" },
   { id: "oracle", name: "Min-cost", tag: "cheapest" },
   { id: "cac", name: "CAC", tag: "ours · causal" },
+  { id: "cac_r", name: "CAC-R", tag: "ours · robust" },
 ];
 const S = {
   ds: "heloc", meta: null, record: null,
@@ -626,8 +627,11 @@ function onInput(j, v) {
   if (S.mode === "describe") {
     S.base[j] = v; S.edit[j] = v; S.shown[j] = v; paint(j);
     clearTimeout(scoreTimer);
+    const ds = S.ds, x = [...S.base];
     scoreTimer = setTimeout(async () => {
-      const r = await api("/api/probe", { ds: S.ds, base: S.base, edit: S.base });
+      let r;
+      try { r = await api("/api/probe", { ds, base: x, edit: x }); } catch { return; }
+      if (ds !== S.ds || S.mode !== "describe") return;
       S.p0 = r.p; setGauge(r.p, 300); setStamp(r.p, null, false); renderWhy({});
     }, 50);
     return;
@@ -644,7 +648,8 @@ function onRelease() {
 }
 async function runScore(animate) {
   const seq = ++S.scoreSeq, gone = () => seq !== S.scoreSeq;
-  const r = await api("/api/score", { ds: S.ds, base: S.base, edit: S.edit });
+  let r;
+  try { r = await api("/api/score", { ds: S.ds, base: S.base, edit: S.edit }); } catch { return; }
   if (gone() || S.mode !== "try") return;
   setGhost(null);
   clearWarn();
@@ -690,7 +695,9 @@ async function loadPerson(record, x) {
   cancelPlay();
   S.scoreSeq++;
   S.mode = "try"; $("#btnDescribe").classList.remove("on"); $("#btnDone").hidden = true;
-  if (x === undefined) x = (await api(`/api/person/${S.ds}/${record}`)).x;
+  const ds = S.ds;
+  if (x === undefined) x = (await api(`/api/person/${ds}/${record}`)).x;
+  if (ds !== S.ds || x.length !== F().length) return;   // dataset switched meanwhile
   S.record = record;
   S.base = [...x]; S.edit = [...x]; S.shown = [...x];
   $$("#people .tag").forEach((c) => c.classList.toggle("on", Number(c.dataset.r) === record));
@@ -701,7 +708,9 @@ async function loadPerson(record, x) {
     paint(j);
   });
   graphState({});
-  const r = await api("/api/probe", { ds: S.ds, base: S.base, edit: S.base });
+  let r;
+  try { r = await api("/api/probe", { ds, base: S.base, edit: S.base }); } catch { return; }
+  if (ds !== S.ds) return;
   S.p0 = r.p;
   gaugeState.p = 0; setGauge(r.p, 900); setGhost(null); setStamp(r.p);
   renderWhy({});
@@ -756,11 +765,26 @@ function renderCard(id) {
   }
   if (plan.actions.length > show.length) ul.append(h("li", { class: "more" }, `+ ${plan.actions.length - show.length} more changes`));
   card.append(ul);
+  const tr = trustEl(plan.cert);
+  if (tr) card.append(tr);
   if (!S.results[id]) {
     card.append(h("div", { class: "card-foot" },
       h("span", { class: "promise" }, "promises ", h("b", {}, pct(plan.promised))),
       h("button", { class: "do-btn", onclick: () => play(id) }, "▸ do it")));
   } else card.append(...resultEls(plan));
+}
+/** the certificate: in how many plausible versions of the world the plan still works */
+function trustEl(cert) {
+  if (!cert) return null;
+  const share = cert.k / cert.m;
+  const cls = share >= 0.95 ? "hi" : share >= 0.8 ? "mid" : "lo";
+  const ticks = h("span", { class: "ticks" }, [...Array(cert.m)].map((_, i) => h("i", { class: i < cert.k ? "on" : "" })));
+  return h("div", {
+    class: `trust ${cls}`,
+    title: `We replayed this plan in ${cert.m} plausible versions of the world — causal models fitted to `
+      + `resampled data, which the method never saw. It works in ${cert.k} of them. `
+      + `With 95% confidence its chance of working is at least ${pct(cert.lb)}.`,
+  }, h("span", { class: "tl" }, "works in"), ticks, h("b", {}, `${cert.k}/${cert.m}`));
 }
 function resultEls(plan) {
   const replay = h("button", { class: "replay", onclick: () => play(plan.method) }, "replay");
@@ -950,14 +974,20 @@ async function openFromCrowd(record, method) {
 function switchView(v) {
   S.view = v;
   $$(".switch .view").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
-  $("#one").hidden = v !== "one"; $("#crowd").hidden = v !== "crowd";
-  if (v === "crowd") { closePop(); hideBubble(); showCrowd(); } else showBubble();
+  $("#one").hidden = v !== "one"; $("#crowd").hidden = v !== "crowd"; $("#truth").hidden = v !== "truth";
+  if (v === "crowd") { closePop(); hideBubble(); showCrowd(); }
+  else if (v === "truth") { closePop(); hideBubble(); showTruth(); }
+  else showBubble();
 }
 async function loadDataset(ds) {
   cancelPlay();
+  clearTimeout(scoreTimer); S.scoreSeq++;
+  S.mode = "try"; $("#btnDescribe").classList.remove("on"); $("#btnDone").hidden = true;
   S.ds = ds; S.crowd = null; S.pop = null; $("#pop").hidden = true;
   $$("#dsTabs button").forEach((b) => b.classList.toggle("on", b.dataset.ds === ds));
-  S.meta = await api(`/api/meta/${ds}`);
+  const meta = await api(`/api/meta/${ds}`);
+  if (ds !== S.ds) return;   // a newer tab was clicked meanwhile
+  S.meta = meta;
   S.NI = Object.fromEntries(F().map((f, j) => [f.name, j]));
   S.par = Object.fromEntries(F().map((f) => [f.name, []]));
   S.kid = Object.fromEntries(F().map((f) => [f.name, []]));
@@ -977,6 +1007,7 @@ async function loadDataset(ds) {
   }
   await loadPerson(people[0].record);
   if (S.view === "crowd") showCrowd();
+  if (S.view === "truth") showTruth();
 }
 async function finishDescribe() {
   S.mode = "try"; $("#btnDescribe").classList.remove("on"); $("#btnDone").hidden = true;
@@ -1029,3 +1060,122 @@ async function init() {
   await loadDataset(S.ds);
 }
 init().catch((e) => { console.error(e); toast("Server not reachable: " + e.message, 8000); });
+
+/* ============================================================== hidden truth */
+const TWIN_METHODS = [
+  ["random", "Random"], ["wachter", "Wachter"], ["dice", "DiCE"], ["mint", "Min-cost causal (MINT)"],
+  ["cac", "CAC"], ["cac_d", "CAC + found links"], ["cac_r", "CAC-R"],
+];
+const REAL_METHODS = [["wachter", "Wachter"], ["dice", "DiCE"], ["oracle", "Min-cost"], ["mint", "MINT"],
+  ["cac", "CAC"], ["cac_r", "CAC-R"]];
+async function showTruth() {
+  const box = $("#truthBody");
+  if (!S.truth) {
+    box.innerHTML = `<div class="muted" style="padding:20px"><span class="spin"></span></div>`;
+    try { S.truth = await api("/api/truth"); } catch { S.truth = { available: false }; }
+  }
+  renderTruth();
+}
+function bar(cls, v, label) {
+  const b = h("div", { class: `tbar ${cls}` }, h("i", { style: "width:0%" }), h("span", {}, label ?? pct(v)));
+  requestAnimationFrame(() => requestAnimationFrame(() => (b.firstChild.style.width = `${Math.max(0, v) * 100}%`)));
+  return b;
+}
+function renderTruth() {
+  const T0 = S.truth, box = $("#truthBody");
+  box.innerHTML = "";
+  if (!T0 || !T0.available) {
+    box.append(h("div", { class: "muted" }, "No twin-world results found. Run run_v2_twin.sh first."));
+    return;
+  }
+  box.append(h("div", { class: "t-intro" },
+    h("h2", {}, "What if the judge is a world nobody saw?"),
+    h("p", {}, "Every causal method needs a model of how the world reacts. Usually the same model that found the advice also grades it, "
+      + "so the grade is partly guaranteed. Here we built a hidden “true” world from the real data — with links the experts missed — "
+      + "and replayed every plan in it, with each person's true circumstances. The methods never saw this world.")));
+
+  const inTwin = ["adult", "german", "heloc"].includes(S.ds);
+  const left = h("div", { class: "sheet t-card" });
+  left.append(h("div", { class: "sheet-head" }, h("span", { class: "sec" }, "A"),
+    h("span", { class: "ttl" }, `${S.meta.title}: promised vs. really works`)));
+  if (!inTwin) {
+    left.append(h("div", { class: "muted", style: "padding:14px" },
+      "This dataset is not in the twin-world study (it is a medical benchmark). Switch to Credit line, Bank loan or Salary."));
+  } else {
+    const rows = h("div", { class: "t-rows" });
+    rows.append(h("div", { class: "t-legend" }, h("span", {}, h("i", { class: "k own" }), "its own model says it works"),
+      h("span", {}, h("i", { class: "k true" }), "it really works (hidden truth)")));
+    for (const [id, name] of TWIN_METHODS) {
+      const r = T0.summary.find((x) => x.dataset === S.ds && x.method === id);
+      if (!r) continue;
+      const drop = r.U_own - r.U_true;
+      rows.append(h("div", { class: `t-row ${id}` },
+        h("span", { class: "t-name" }, name),
+        h("div", { class: "t-bars" }, bar("own", r.U_own), bar("true", r.U_true)),
+        h("span", { class: `t-drop ${drop > 0.02 ? "neg" : "ok"}` }, drop > 0.005 ? `−${(drop * 100).toFixed(1)} pts` : "holds")));
+    }
+    left.append(rows);
+    const cr = T0.summary.find((x) => x.dataset === S.ds && x.method === "cac_r");
+    const mint = T0.summary.find((x) => x.dataset === S.ds && x.method === "mint");
+    if (cr && mint) left.append(h("p", { class: "t-note" },
+      `Each world explains ${cr.n / cr.worlds} rejected people, ${cr.n} over ${cr.worlds} worlds. `
+      + `The cheapest causal plan (MINT) just clears the bar in its own model, so a small error undoes it: ${pct(mint.U_true)} really work. `
+      + `CAC-R only accepts plans that work in most plausible worlds: ${pct(cr.U_true)} really work, and it still works for `
+      + `${pct(cr.U_shift)} after the bank retrains its model.`));
+  }
+
+  const right = h("div", { class: "sheet t-card" });
+  right.append(h("div", { class: "sheet-head" }, h("span", { class: "sec" }, "B"),
+    h("span", { class: "ttl" }, "Can you trust the “works in 18/20 worlds” label?")));
+  right.append(calibrationSvg(T0.calibration));
+  const all = T0.certificate.find((x) => x.dataset === "all");
+  if (all) right.append(h("div", { class: "t-stats" },
+    h("div", {}, h("b", {}, pct(all.full_true_rate)), h("span", {}, `of plans that work in all 20 worlds really work — the promised floor was ${pct(all.full_bound)}`)),
+    h("div", {}, h("b", {}, all.auc_cert.toFixed(2)), h("span", {}, `how well the label predicts success (1 = perfect, 0.5 = coin flip); one model's own replay scores ${all.auc_single.toFixed(2)}`))));
+
+  const real = h("div", { class: "sheet t-card wide" });
+  real.append(h("div", { class: "sheet-head" }, h("span", { class: "sec" }, "C"),
+    h("span", { class: "ttl" }, `${S.meta.title}, real applicants: who gets a plan that works in all 20 worlds?`)));
+  const rr = (T0.real || []).filter((x) => x.dataset === S.ds);
+  if (!rr.length) real.append(h("div", { class: "muted", style: "padding:14px" }, "No certificate results for this dataset."));
+  else {
+    const rows = h("div", { class: "t-rows compact" });
+    for (const [id, name] of REAL_METHODS) {
+      const r = rr.find((x) => x.method === id);
+      if (!r) continue;
+      rows.append(h("div", { class: `t-row ${id}` }, h("span", { class: "t-name" }, name),
+        h("div", { class: "t-bars" }, bar("own", r.usable, `${pct(r.usable)} usable`), bar("true", r.certified_full, `${pct(r.certified_full)} certified`)),
+        h("span", { class: "t-drop ok" }, `n=${r.n}`)));
+    }
+    real.append(rows, h("p", { class: "t-note" }, "Real data has no hidden truth, but the label still separates fragile advice from sturdy advice. "
+      + "Exploratory: not part of the pre-registered plan."));
+  }
+  box.append(h("div", { class: "t-grid" }, left, right, real));
+}
+function calibrationSvg(cal) {
+  const W = 420, H = 250, L = 46, B = 36, R = 12, Tp = 12;
+  const x = (v) => L + v * (W - L - R), y = (v) => H - B - v * (H - B - Tp);
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "t-cal" });
+  let g = "";
+  for (let i = 0; i <= 5; i++) {
+    const v = i / 5;
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="grid"/>`
+      + `<text x="${L - 6}" y="${y(v) + 4}" class="ax" text-anchor="end">${i * 20}%</text>`
+      + `<text x="${x(v)}" y="${H - B + 16}" class="ax" text-anchor="middle">${i * 4}</text>`;
+  }
+  g += `<text x="${(L + W - R) / 2}" y="${H - 4}" class="axt" text-anchor="middle">plausible worlds (of 20) where the plan works</text>`;
+  g += `<line x1="${x(0)}" y1="${y(0)}" x2="${x(1)}" y2="${y(1)}" class="diag"/>`;
+  const pts = cal.map((c) => [x(c.agree_mean), y(c.true_rate), y(c.bound_mean), c]);
+  pts.forEach(([px, py, pb, c]) => {
+    g += `<line x1="${px}" x2="${px}" y1="${y(c.lo)}" y2="${y(c.hi)}" class="ci"/>`;
+  });
+  g += `<polyline points="${pts.map(([px, py]) => `${px},${py}`).join(" ")}" class="truthline"/>`;
+  g += `<polyline points="${pts.map(([px, , pb]) => `${px},${pb}`).join(" ")}" class="boundline"/>`;
+  pts.forEach(([px, py, pb]) => {
+    g += `<circle cx="${px}" cy="${py}" r="5" class="truthdot"/><rect x="${px - 4}" y="${pb - 4}" width="8" height="8" class="bounddot"/>`;
+  });
+  g += `<g class="lg"><circle cx="${L + 14}" cy="${Tp + 10}" r="5" class="truthdot"/><text x="${L + 26}" y="${Tp + 14}">really works</text>`
+    + `<rect x="${L + 10}" y="${Tp + 26}" width="8" height="8" class="bounddot"/><text x="${L + 26}" y="${Tp + 34}">guaranteed floor (95%)</text></g>`;
+  svg.innerHTML = g;
+  return svg;
+}

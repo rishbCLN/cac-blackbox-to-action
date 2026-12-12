@@ -1,0 +1,5 @@
+{
+  "dataset": "adult",
+  "auc": 0.92,
+  "scm_edges": 25
+}

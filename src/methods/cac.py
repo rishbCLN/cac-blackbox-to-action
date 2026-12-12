@@ -121,6 +121,8 @@ class CACMethod(CounterfactualMethod):
     PATIENCE = 20
     #: Share of the population kept as parents.
     ELITE_FRAC = 0.5
+    #: Upper bound on float64 elements per k-NN distance block (~32 MB).
+    KNN_CHUNK_ELEMENTS = 4_000_000
     #: Probability that a child's *intervention set* mutates, not just its values.
     P_MASK_MUTATE = 0.35
     #: Probability that an intervened value is redrawn from the grid outright.
@@ -234,10 +236,19 @@ class CACMethod(CounterfactualMethod):
     def _knn(self, X: np.ndarray, R: np.ndarray, drop_self: bool = False) -> np.ndarray:
         """Mean scaled-L1 distance from each row of ``X`` to its nearest in ``R``."""
         k = min(int(CONFIG.KNN_K) + int(drop_self), R.shape[0])
-        D = (np.abs(X[:, None, :] - R[None, :, :]) / self.span).sum(axis=2)
-        near = np.take_along_axis(D, np.argpartition(D, k - 1, axis=1)[:, :k], axis=1)
-        near.sort(axis=1)
-        return near[:, 1:].mean(axis=1) if drop_self and k > 1 else near.mean(axis=1)
+        X = np.atleast_2d(np.asarray(X, dtype=float))
+        out = np.empty(X.shape[0], dtype=float)
+        # Chunk the rows so the (rows x reference x features) block stays small;
+        # the v1 Diabetes seed-3 run died on exactly this allocation.
+        step = max(1, int(self.KNN_CHUNK_ELEMENTS // max(1, R.shape[0] * R.shape[1])))
+        for lo in range(0, X.shape[0], step):
+            block = X[lo:lo + step]
+            D = (np.abs(block[:, None, :] - R[None, :, :]) / self.span).sum(axis=2)
+            near = np.take_along_axis(D, np.argpartition(D, k - 1, axis=1)[:, :k], axis=1)
+            near.sort(axis=1)
+            out[lo:lo + step] = (near[:, 1:].mean(axis=1) if drop_self and k > 1
+                                 else near.mean(axis=1))
+        return out
 
     def _reference_set(self, y_target: int) -> tuple[np.ndarray, float]:
         """Target-class training rows, and the k-NN distance a *typical* one shows.

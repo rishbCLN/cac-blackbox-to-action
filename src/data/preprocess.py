@@ -248,6 +248,54 @@ def _loaders() -> Mapping[str, Callable[[], tuple[pd.DataFrame, DatasetSpec]]]:
             "synth_block": load_synth_block}
 
 
+def _loader_module(dataset: str):
+    """The module that defines ``dataset`` (its loader, SPEC and optional hooks)."""
+    import importlib  # noqa: PLC0415 - deferred to keep import time low
+
+    modules = {
+        "adult": "src.data.load_adult",
+        "german": "src.data.load_german",
+        "heloc": "src.data.load_heloc",
+        "diabetes": "src.data.load_diabetes",
+        "synth_reach": "src.data.load_synth_reach",
+        "synth_block": "src.data.load_synth_block",
+    }
+    if dataset not in modules:
+        raise KeyError(f"unknown dataset {dataset!r}; expected one of {list(modules)}")
+    return importlib.import_module(modules[dataset])
+
+
+def impute_after_split(frame: pd.DataFrame, spec: DatasetSpec,
+                       train_idx: np.ndarray) -> pd.DataFrame:
+    """Fill numeric gaps with *training-split* medians, then clip and round.
+
+    Loaders leave missing numeric cells as ``NaN``; filling them here, after the
+    split, means no statistic of a test row ever reaches a training row.
+    """
+    out = frame.copy()
+    train = out.iloc[np.asarray(train_idx, dtype=int)]
+    n_filled = 0
+    for feat in spec.features:
+        if feat.kind != "numeric":
+            continue
+        col = pd.to_numeric(out[feat.name], errors="coerce")
+        missing = col.isna()
+        if missing.any():
+            median = pd.to_numeric(train[feat.name], errors="coerce").median()
+            if pd.isna(median):
+                raise ValueError(f"{spec.name}.{feat.name}: no observed training value")
+            col = col.fillna(float(median))
+            n_filled += int(missing.sum())
+        if feat.bounds is not None:
+            col = col.clip(*feat.bounds)
+        if feat.integer:
+            col = col.round().astype("int64")
+        out[feat.name] = col
+    if n_filled:
+        LOGGER.info("%s: imputed %d cell(s) with training-split medians", spec.name, n_filled)
+    return out
+
+
 def dataset_spec(dataset: str) -> DatasetSpec:
     """The feature contract of ``dataset`` without loading or downloading any data.
 
@@ -305,10 +353,16 @@ def build_dataset(dataset: str, force: bool = False) -> DatasetBundle:
 
     y = frame[spec.target].to_numpy(dtype=int)
     train_idx, test_idx = train_test_split(
-        np.arange(len(frame)), test_size=CONFIG.TEST_SIZE,
+        np.arange(len(frame)), test_size=CONFIG.test_size(dataset),
         random_state=CONFIG.RANDOM_STATE, stratify=y,
     )
     train_idx, test_idx = np.sort(train_idx), np.sort(test_idx)
+
+    # Cleaning that needs data statistics happens only now, from training rows.
+    hook = getattr(_loader_module(dataset), "clean_after_split", None)
+    if hook is not None:
+        frame = hook(frame, train_idx)
+    frame = impute_after_split(frame, spec, train_idx)
 
     transformer = Transformer(spec).fit(frame.iloc[train_idx])
     X = transformer.encode(frame)
@@ -338,6 +392,8 @@ def build_dataset(dataset: str, force: bool = False) -> DatasetBundle:
             },
             "is_synthetic": is_synthetic,
             "random_state": CONFIG.RANDOM_STATE,
+            "test_size": CONFIG.test_size(dataset),
+            "imputation": "training-split medians, after the split",
         },
         paths["metadata"],
     )

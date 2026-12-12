@@ -29,15 +29,20 @@ from src.methods.base import get_method  # noqa: E402
 from src.model.blackbox import load_blackbox  # noqa: E402
 from src.scm.define_scm import get_scm  # noqa: E402
 from src.scm.fcm import get_fcm  # noqa: E402
+from src.methods.robust import CACRobustMethod, SCMEnsemble, certify  # noqa: E402
 
 from demo_v2.labels import DATASETS, label_for, level_label  # noqa: E402
 
 THRESHOLD = float(CONFIG.DECISION_THRESHOLD)
 TOL = float(CONFIG.CAUSAL_TOLERANCE)
 ATOL = 1e-8
-METHODS = ("wachter", "dice", "oracle", "cac")
-STORED = ROOT / "results"
+METHODS = ("wachter", "dice", "oracle", "cac", "cac_r")
+STORED = CONFIG.RESULTS_DIR
 CACHE = Path(__file__).resolve().parent / "cache"
+TWIN = CONFIG.RESULTS_DIR / "twin"
+#: Same ensembles as the paper's real-data certificate study (experiment 11).
+AUDIT_MEMBERS, AUDIT_SEED = 20, 40_042
+SEARCH_MEMBERS, SEARCH_SEED, DELTA = 10, 30_042, 0.1
 
 
 def _f(v: float) -> float:
@@ -67,7 +72,10 @@ class Engine:
             self.children[a].append(b)
         self._methods: dict[str, Any] = {}
         self._stored: dict[str, Any] | None = None
+        self._ens: dict[str, SCMEnsemble] = {}
+        self._cacr: dict[int, list[Any]] | None = None
         self._lock = threading.Lock()
+        self._elock = threading.Lock()
 
     # ------------------------------------------------------------------ basics
     def p(self, x: np.ndarray) -> float:
@@ -243,10 +251,53 @@ class Engine:
     # ------------------------------------------------------------------ advise
     def method(self, name: str):
         if name not in self._methods:
-            self._methods[name] = get_method(name, self.ds, model=self.model,
-                                             spec=self.spec, scm=self.scm,
-                                             cost_model=self.cost)
+            if name == "cac_r":
+                self._methods[name] = CACRobustMethod(
+                    self.ds, model=self.model, spec=self.spec, scm=self.scm,
+                    cost_model=self.cost, fcm=self.fcm,
+                    ensemble=self.ensemble("search"), delta=DELTA)
+            else:
+                self._methods[name] = get_method(name, self.ds, model=self.model,
+                                                 spec=self.spec, scm=self.scm,
+                                                 cost_model=self.cost)
         return self._methods[name]
+
+    # -------------------------------------------------------------- ensembles
+    def ensemble(self, kind: str) -> SCMEnsemble:
+        """The audit (certificate) or search (CAC-R) ensemble, cached on disk."""
+        with self._elock:
+            if kind not in self._ens:
+                import joblib  # noqa: PLC0415
+                size, seed = ((AUDIT_MEMBERS, AUDIT_SEED) if kind == "audit"
+                              else (SEARCH_MEMBERS, SEARCH_SEED))
+                CACHE.mkdir(exist_ok=True)
+                path = CACHE / f"ens_{kind}_{self.ds}.joblib"
+                if path.exists():
+                    self._ens[kind] = joblib.load(path)
+                else:
+                    self._ens[kind] = SCMEnsemble.build(self.ds, self.bundle.X_train,
+                                                        size, seed=seed)
+                    joblib.dump(self._ens[kind], path)
+            return self._ens[kind]
+
+    def certificate(self, base: np.ndarray, do: np.ndarray, acted: np.ndarray
+                    ) -> dict[str, Any]:
+        """In how many plausible worlds the plan works, and the 95% lower bound."""
+        from threadpoolctl import threadpool_limits  # noqa: PLC0415
+
+        ens = self.ensemble("audit")
+        with threadpool_limits(limits=1):
+            k, lb = certify(ens, self.model, base, do.reshape(1, -1),
+                            acted.reshape(1, -1), snap=self.fcm.project)
+        return {"k": int(k[0]), "m": len(ens), "lb": _f(lb[0])}
+
+    def cacr_cache(self) -> dict[int, list[Any]]:
+        """Pre-computed CAC-R plans (``python -m demo_v2.precompute``)."""
+        if self._cacr is None:
+            import joblib  # noqa: PLC0415
+            path = CACHE / f"cacr_{self.ds}.joblib"
+            self._cacr = joblib.load(path) if path.exists() else {}
+        return self._cacr
 
     def stored(self) -> dict[str, Any]:
         if self._stored is None:
@@ -256,6 +307,9 @@ class Engine:
         return self._stored
 
     def plans(self, base: np.ndarray, method: str, record: int | None) -> list[Any]:
+        if (method == "cac_r" and record is not None and int(record) in self.cacr_cache()
+                and np.allclose(self.row(record), base, atol=1e-9)):
+            return list(self.cacr_cache()[int(record)])
         st = self.stored()
         if (record is not None and method in st and int(record) in st[method]
                 and np.allclose(self.row(record), base, atol=1e-9)):
@@ -266,7 +320,7 @@ class Engine:
             except Exception:  # noqa: BLE001
                 return []
 
-    def judge(self, base: np.ndarray, cf: Any) -> dict[str, Any]:
+    def judge(self, base: np.ndarray, cf: Any, cert: bool = True) -> dict[str, Any]:
         """Replay one plan exactly as a person would carry it out."""
         x_cf = np.asarray(cf.x_cf, float).ravel()
         asked = [n for n in cf.changed_features if n in self.idx]
@@ -342,6 +396,7 @@ class Engine:
             "depth": self.depths(asked, moved),
             "path": self.path_edges(asked, moved),
             "effort": _f(bd.normalised), "reasons": reasons,
+            "cert": self.certificate(base, do, acted_mask) if cert else None,
         }
 
     def advise(self, base: np.ndarray, method: str, record: int | None) -> dict[str, Any]:
@@ -360,14 +415,20 @@ class Engine:
         CACHE.mkdir(exist_ok=True)
         path = CACHE / f"crowd_{self.ds}.json"
         src = STORED / f"counterfactuals_{self.ds}.joblib"
-        stamp = int(src.stat().st_size) if src.exists() else 0
+        extra = CACHE / f"cacr_{self.ds}.joblib"
+        stamp = (int(src.stat().st_size) if src.exists() else 0) \
+            + (int(extra.stat().st_size) if extra.exists() else 0)
         if path.exists():
             cached = json.loads(path.read_text())
             if cached.get("source_size") == stamp:
                 return cached
-        st = self.stored()
+        st = dict(self.stored())
+        if self.cacr_cache():
+            st["cac_r"] = self.cacr_cache()
         methods = [m for m in METHODS if m in st]
-        records = sorted(st[methods[0]]) if methods else []
+        records = sorted(st[methods[0]])[:100] if methods else []
+        if "cac_r" in st and not all(r in st["cac_r"] for r in records):
+            methods.remove("cac_r")
         out: dict[str, Any] = {"records": records, "p": [], "methods": {},
                                "source_size": stamp}
         out["p"] = [_f(self.p(self.row(r))) for r in records]
@@ -379,7 +440,7 @@ class Engine:
                 if not cfs:
                     first.append("none"); best.append("none"); promised.append(False)
                     continue
-                verdicts = [self.judge(x, cf)["verdict"] for cf in cfs]
+                verdicts = [self.judge(x, cf, cert=False)["verdict"] for cf in cfs]
                 first.append(verdicts[0])
                 best.append("works" if "works" in verdicts else verdicts[0])
                 promised.append(self.p(np.asarray(cfs[0].x_cf, float)) >= THRESHOLD)
@@ -404,3 +465,24 @@ def engine(ds: str) -> Engine:
         if ds not in _ENGINES:
             _ENGINES[ds] = Engine(ds)
         return _ENGINES[ds]
+
+
+# ----------------------------------------------------------------- hidden truth
+def truth() -> dict[str, Any]:
+    """Twin-world results (the hidden true SCM) and real-data certificates."""
+    import pandas as pd  # noqa: PLC0415
+
+    out: dict[str, Any] = {"available": False}
+    if not (TWIN / "summary.csv").exists():
+        return out
+    summ = pd.read_csv(TWIN / "summary.csv")
+    cal = pd.read_csv(TWIN / "calibration.csv")
+    cert = pd.read_csv(TWIN / "certificate.csv")
+    out["available"] = True
+    out["summary"] = summ.round(4).to_dict("records")
+    out["calibration"] = cal[cal.dataset == "all"].round(4).to_dict("records")
+    out["certificate"] = cert.round(4).to_dict("records")
+    real = CONFIG.RESULTS_DIR / "real_cert" / "summary.csv"
+    if real.exists():
+        out["real"] = pd.read_csv(real).round(4).to_dict("records")
+    return out

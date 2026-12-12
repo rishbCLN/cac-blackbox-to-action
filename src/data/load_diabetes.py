@@ -46,6 +46,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from scipy.stats import binomtest
 
 from src.config import CONFIG
 from src.data import sources
@@ -68,6 +69,10 @@ ZERO_IS_MISSING = ("Glucose", "BloodPressure", "SkinThickness", "Insulin", "BMI"
 LEAK_MIN_COUNT = 15
 LEAK_SPIKE_FACTOR = 3.0
 LEAK_PURITY = 0.15
+#: v2: purity is judged by an exact binomial test against the base rate instead
+#: of the fixed ``LEAK_PURITY`` cut-off, so the detector behaves the same on the
+#: training split as on the full file.  A genuine reading never reaches this level.
+LEAK_ALPHA = 1e-6
 
 FEATURES: tuple[FeatureSpec, ...] = (
     FeatureSpec("Pregnancies", "numeric", bounds=(0, 20), integer=True,
@@ -207,8 +212,10 @@ def _leaked_values(column: pd.Series, y: pd.Series) -> list[float]:
     leaked: list[float] = []
     for value, n in counts.items():
         fractional = integral >= 0.95 and float(value) % 1 != 0
-        purity = float(y[column == value].mean())
-        extreme = min(purity, 1.0 - purity) <= LEAK_PURITY and abs(purity - base) > 0.15
+        labels = y[column == value]
+        purity = float(labels.mean())
+        p_value = binomtest(int(labels.sum()), int(labels.size), base).pvalue
+        extreme = p_value < LEAK_ALPHA and abs(purity - base) > 0.15
         spike = n >= LEAK_MIN_COUNT and n >= LEAK_SPIKE_FACTOR * third
         if fractional or (spike and extreme):
             leaked.append(float(value))
@@ -254,32 +261,18 @@ def load_diabetes() -> tuple[pd.DataFrame, DatasetSpec]:
         df[list(ZERO_IS_MISSING)] == 0)
     LOGGER.info("Diabetes: %d impossible zeros treated as missing across %s",
                 zeros, list(ZERO_IS_MISSING))
-    df, leaked = _deleak(df, 1 - y)  # purity is measured against Pima's Outcome
-    n_missing = int(df.isna().sum().sum())
-    df = df.fillna(df.median(numeric_only=True))
-    LOGGER.info("Diabetes: median-imputed %d missing cell(s)", n_missing)
-    for feat in FEATURES:
-        if feat.bounds is not None:
-            df[feat.name] = df[feat.name].clip(*feat.bounds)
-        if feat.integer:
-            df[feat.name] = df[feat.name].round().astype("int64")
+    # Missing cells stay missing here.  Detecting class-conditional fill values
+    # needs labels, so it runs after the split on training labels only
+    # (clean_after_split), and imputation uses training medians only.
     df[TARGET] = y.to_numpy()
-    df = df.dropna().reset_index(drop=True)
+    df = df.dropna(subset=[TARGET]).reset_index(drop=True)
 
     notes = list(SPEC.notes)
-    if leaked:
-        detail = "; ".join(f"{k} at {', '.join(f'{v:g}' for v in vals)}"
-                           for k, vals in leaked.items())
-        notes.append(
-            f"DE-LEAKED SOURCE: this copy arrived pre-imputed with "
-            f"class-conditional fill values, which put the label inside the "
-            f"features ({detail}). Those cells were restored to missing and "
-            f"median-imputed unconditionally; {n_missing} cells in total were "
-            f"filled. Without this step the black box reaches AUC 0.96 against a "
-            f"literature norm near 0.83, and every recourse number derived from "
-            f"it would be an artefact of the redistribution rather than a "
-            f"property of the domain."
-        )
+    notes.append(
+        "Class-conditional fill values left by the source are detected from "
+        "training-split labels only and reset to missing; all missing cells are "
+        "then imputed with training-split medians (v2, after the split)."
+    )
     source, citation = SPEC.source, SPEC.citation
     if is_synthetic:
         source = "SYNTHETIC surrogate (real Pima source unreachable)"
@@ -295,5 +288,27 @@ def load_diabetes() -> tuple[pd.DataFrame, DatasetSpec]:
     return df, spec
 
 
-__all__ = ["load_diabetes", "SPEC", "TARGET", "SOURCE_TARGET", "ZERO_IS_MISSING",
+def clean_after_split(frame: pd.DataFrame, train_idx: np.ndarray) -> pd.DataFrame:
+    """Reset class-conditional fill values to missing, judged on training rows only.
+
+    A value is flagged using the training rows' labels, and the flag is then
+    applied to every row (a fill value is a property of the source file, not of
+    one row).  Test labels are never read.
+    """
+    train = frame.iloc[np.asarray(train_idx, dtype=int)]
+    outcome = 1 - train[TARGET].astype(int)  # purity is measured against Outcome
+    out = frame.copy()
+    removed: dict[str, list[float]] = {}
+    for name in ZERO_IS_MISSING:
+        values = _leaked_values(train[name], outcome)
+        if values:
+            removed[name] = values
+            out[name] = out[name].mask(out[name].isin(values))
+    if removed:
+        LOGGER.info("Diabetes: reset fill values to missing (training labels only): %s",
+                    removed)
+    return out
+
+
+__all__ = ["load_diabetes", "clean_after_split", "SPEC", "TARGET", "SOURCE_TARGET", "ZERO_IS_MISSING",
            "MIRROR"]

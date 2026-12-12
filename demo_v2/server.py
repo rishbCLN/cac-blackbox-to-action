@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from demo_v2.engine import engine
+from demo_v2.engine import engine, truth
 from demo_v2.labels import DATASETS
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -41,6 +41,18 @@ def _eng(ds: str):
         return engine(ds)
     except KeyError as exc:
         raise HTTPException(404, f"unknown dataset {ds}") from exc
+
+
+def _vec(e, values: list[float]) -> np.ndarray:
+    """A record for this dataset, or a clean 409 for a stale request.
+
+    Switching datasets while a request is in flight can send the old dataset's
+    record under the new dataset's name; that is not a server error.
+    """
+    arr = np.asarray(values, float).ravel()
+    if arr.size != len(e.names):
+        raise HTTPException(409, f"record has {arr.size} values, {e.ds} needs {len(e.names)}")
+    return arr
 
 
 @app.get("/")
@@ -83,21 +95,27 @@ def random_rejected(ds: str) -> dict[str, Any]:
 @app.post("/api/score")
 def score(body: ScoreIn) -> dict[str, Any]:
     e = _eng(body.ds)
-    return e.score(np.asarray(body.base, float), np.asarray(body.edit, float))
+    return e.score(_vec(e, body.base), _vec(e, body.edit))
 
 
 @app.post("/api/probe")
 def probe(body: ScoreIn) -> dict[str, Any]:
     """Plain model score of a record (used while describing a new person)."""
     e = _eng(body.ds)
-    x = e.clip(np.asarray(body.edit, float))
+    x = e.clip(_vec(e, body.edit))
     return {"p": e.p(x), "x": [float(v) for v in x]}
 
 
 @app.post("/api/advise")
 def advise(body: AdviseIn) -> dict[str, Any]:
     e = _eng(body.ds)
-    return e.advise(np.asarray(body.base, float), body.method, body.record)
+    return e.advise(_vec(e, body.base), body.method, body.record)
+
+
+@app.get("/api/truth")
+def hidden_truth() -> dict[str, Any]:
+    """Twin-world results: every plan judged by a hidden true causal model."""
+    return truth()
 
 
 @app.get("/api/crowd/{ds}")
@@ -111,6 +129,7 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 def _warm() -> None:
     for ds in DATASETS:
         try:
+            engine(ds).ensemble("audit")   # certificates need it; built once, then cached
             engine(ds).crowd()
         except Exception as exc:  # noqa: BLE001
             logging.warning("warm-up %s failed: %s", ds, exc)

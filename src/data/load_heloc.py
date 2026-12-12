@@ -157,15 +157,13 @@ def load_heloc() -> tuple[pd.DataFrame, DatasetSpec]:
     LOGGER.info("HELOC: dropping %d all-missing (-9) rows", int(all_missing.sum()))
     df, y = df[~all_missing].reset_index(drop=True), y[~all_missing].reset_index(drop=True)
 
+    # Special codes become missing.  They are imputed later, from training-split
+    # medians only (src.data.preprocess.impute_after_split).
     df = df.mask(df.isin(SPECIAL_VALUES))
-    df = df.fillna(df.median(numeric_only=True))
-    for feat in FEATURES:
-        if feat.bounds is not None:
-            df[feat.name] = df[feat.name].clip(*feat.bounds)
-        if feat.integer:
-            df[feat.name] = df[feat.name].round().astype("int64")
+    LOGGER.info("HELOC: %d special-coded cell(s) left missing for post-split "
+                "imputation", int(df.isna().sum().sum()))
     df[TARGET] = y.to_numpy()
-    df = df.dropna().reset_index(drop=True)
+    df = df.dropna(subset=[TARGET]).reset_index(drop=True)
 
     spec = SPEC
     if is_synthetic:

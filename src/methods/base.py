@@ -495,6 +495,7 @@ _METHOD_MODULES: dict[str, str] = {
     "random": "src.methods.baseline_random",
     "oracle": "src.methods.oracle",
     "mint": "src.methods.mint",
+    "cac_r": "src.methods.robust",
 }
 
 

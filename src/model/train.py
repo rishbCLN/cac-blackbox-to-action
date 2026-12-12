@@ -1,9 +1,10 @@
 """Train and evaluate the black boxes (experiment 01's engine).
 
-Acceptance criteria from the project spec (§5.2): test AUC ≥ 0.90 on Adult and
-≥ 0.75 on German Credit and HELOC.  If the default hyper-parameters miss the
-target, a ``RandomizedSearchCV`` (50 draws, 3-fold, fixed seed) is run and the
-better model is kept.
+Model selection never looks at the test split.  With ``CONFIG.TUNE_ALWAYS``
+(the default since v2) a ``RandomizedSearchCV`` (50 draws, 3-fold, fixed seed) is
+run on the training split for every dataset, and the default and tuned settings
+are compared on the same training-split cross-validation.  The test split is
+scored once, after the choice is made.  The AUC targets are reported only.
 """
 
 from __future__ import annotations
@@ -137,7 +138,12 @@ def train_dataset(
     tune_if_below_target: bool = True,
     force: bool = False,
 ) -> dict[str, Any]:
-    """Train one black box, persist it, and return its metric report."""
+    """Train one black box, persist it, and return its metric report.
+
+    ``tune_if_below_target`` is kept for backwards compatibility.  When
+    ``CONFIG.TUNE_ALWAYS`` is set it only switches tuning on or off; the test
+    AUC is never consulted.
+    """
     set_global_seed()
     bundle = build_dataset(dataset, force=force)
     target_auc = CONFIG.auc_target(dataset)
@@ -145,17 +151,23 @@ def train_dataset(
 
     model = BlackBoxModel(model_type, transformer=bundle.transformer, dataset=dataset)
     _fit_quietly(model, bundle.X_train, bundle.y_train, tag)
-    test = evaluate_predictions(bundle.y_test, model.proba_positive(bundle.X_test))
-    train = evaluate_predictions(bundle.y_train, model.proba_positive(bundle.X_train))
     tuned_params: dict[str, Any] = {}
     selection: dict[str, Any] = {}
 
-    if tune_if_below_target and test["roc_auc"] < target_auc:
-        LOGGER.warning("%s AUC %.4f < target %.2f — running RandomizedSearchCV "
-                       "(%d draws, %d-fold)", tag, test["roc_auc"], target_auc,
-                       CONFIG.TUNE_N_ITER, CONFIG.TUNE_CV)
+    if CONFIG.TUNE_ALWAYS:
+        run_search = bool(tune_if_below_target)
+    else:  # legacy behaviour, kept only to reproduce v1 artifacts
+        legacy_test = evaluate_predictions(bundle.y_test, model.proba_positive(bundle.X_test))
+        run_search = bool(tune_if_below_target) and legacy_test["roc_auc"] < target_auc
+        selection["legacy_test_gated"] = True
+
+    if run_search:
+        LOGGER.info("%s: RandomizedSearchCV on the training split (%d draws, %d-fold)",
+                    tag, CONFIG.TUNE_N_ITER, CONFIG.TUNE_CV)
         params, cv_tuned, cv_default = _tune(bundle, model_type)
         selection = {
+            **selection,
+            "uses_test_split": False,
             "n_iter": CONFIG.TUNE_N_ITER,
             "cv_folds": CONFIG.TUNE_CV,
             "cv_auc_default": cv_default,
@@ -167,13 +179,15 @@ def train_dataset(
                                       dataset=dataset, **params)
             _fit_quietly(candidate, bundle.X_train, bundle.y_train, f"{tag} (tuned)")
             model, tuned_params = candidate, params
-            test = evaluate_predictions(bundle.y_test, model.proba_positive(bundle.X_test))
-            train = evaluate_predictions(bundle.y_train, model.proba_positive(bundle.X_train))
             LOGGER.info("%s: kept the tuned configuration (cv AUC %.4f > %.4f)",
                         tag, cv_tuned, cv_default)
         else:
             LOGGER.info("%s: search did not beat the defaults on cv AUC "
                         "(%.4f <= %.4f); keeping the defaults", tag, cv_tuned, cv_default)
+
+    # The test split is scored exactly once, after model selection is final.
+    test = evaluate_predictions(bundle.y_test, model.proba_positive(bundle.X_test))
+    train = evaluate_predictions(bundle.y_train, model.proba_positive(bundle.X_train))
 
     path = model.save(model_path(dataset, model_type))
     report = {

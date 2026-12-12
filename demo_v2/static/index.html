@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CAC · recourse desk</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -16,6 +17,7 @@
   <nav class="switch" role="tablist">
     <button class="view on" data-view="one">One applicant</button>
     <button class="view" data-view="crowd">100 applicants</button>
+    <button class="view" data-view="truth">Hidden truth</button>
   </nav>
 </header>
 
@@ -49,7 +51,7 @@
       <div class="advice">
         <div class="advice-head">
           <span class="sec">§3</span><span class="ttl" id="askWord">Get me approved</span>
-          <button class="key-btn" id="btnPlayAll">▸ try all four</button>
+          <button class="key-btn" id="btnPlayAll">▸ try all five</button>
         </div>
         <div class="slips" id="cards"></div>
       </div>
@@ -89,6 +91,10 @@
   </section>
   <section class="crowd-grid" id="crowdGrid"></section>
   <p class="dots-hint">click any mark to replay that applicant</p>
+</main>
+
+<main id="truth" class="screen" hidden>
+  <section class="truth" id="truthBody"></section>
 </main>
 
 <div class="toast" id="toast" hidden></div>

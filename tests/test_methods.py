@@ -46,7 +46,7 @@ K = 3
 BASELINES: tuple[str, ...] = ("random", "wachter", "dice")
 #: The methods that score through the SCM, so the base class fills their
 #: ``causal_path``: CAC and the MINT causal baseline.
-CAUSAL: tuple[str, ...] = ("cac", "mint")
+CAUSAL: tuple[str, ...] = ("cac", "mint", "cac_r")
 
 
 @pytest.fixture(scope="module")
@@ -102,10 +102,10 @@ def cfs(plans: Any) -> Mapping[str, Sequence[Counterfactual]]:
 # --------------------------------------------------------------- the registry
 
 
-def test_registry_offers_exactly_the_six_methods() -> None:
-    """§9's table has six rows, and they come from here rather than a list."""
+def test_registry_offers_exactly_the_seven_methods() -> None:
+    """§9's six methods plus CAC-R, all addressable through the registry."""
     assert set(available_methods()) == {"random", "wachter", "dice", "oracle",
-                                        "mint", "cac"}
+                                        "mint", "cac", "cac_r"}
 
 
 def test_get_method_builds_what_it_was_asked_for(model: Any) -> None:

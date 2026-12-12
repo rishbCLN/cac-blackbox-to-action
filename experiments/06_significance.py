@@ -44,6 +44,7 @@ and ``paper/tables/{significance,significance_tests}.tex``.
 from __future__ import annotations
 
 import argparse
+import gc
 import sys
 import time
 from pathlib import Path
@@ -72,7 +73,7 @@ METHOD_ORDER: tuple[str, ...] = ("random", "wachter", "dice", "oracle", "mint", 
 
 #: Seeds handed to the search.  The first is \S9's canonical run, so a single-seed
 #: table is a strict subset of this one; the rest measure the spread around it.
-DEFAULT_SEEDS: tuple[int, ...] = (42, 0, 1, 2, 3)
+DEFAULT_SEEDS: tuple[int, ...] = tuple(CONFIG.SIGNIFICANCE_SEEDS)
 
 #: The one seed whose per-applicant outcome is the prespecified binary the McNemar
 #: test reads.  It is \S9's canonical run, so the paired test asks exactly the
@@ -151,7 +152,15 @@ def _run_seed(dataset: str, evaluator: metrics.Evaluator, records: np.ndarray,
         failures = 0
         for i, record in enumerate(records):
             try:
-                results[int(record)] = method.generate(X[i], y_target=y_target, k=k)
+                try:
+                    results[int(record)] = method.generate(X[i], y_target=y_target, k=k)
+                except MemoryError:
+                    # A memory error is a property of the machine, not the method:
+                    # free memory and retry once.  A second failure still counts.
+                    gc.collect()
+                    LOGGER.warning("%s/%s seed %d record %d: MemoryError, retrying once",
+                                   dataset, name, seed, int(record))
+                    results[int(record)] = method.generate(X[i], y_target=y_target, k=k)
             except Exception as exc:  # noqa: BLE001 - a crash is zero coverage
                 LOGGER.warning("%s/%s seed %d record %d: %s: %s", dataset, name,
                                seed, int(record), type(exc).__name__, exc)

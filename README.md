@@ -1,12 +1,36 @@
 # Causal Actionable Counterfactuals (CAC)
 
-## Verified IEEE Access manuscript
+## v2: certified causal recourse (IEEE Access manuscript)
 
-The new root [`main.tex`](main.tex) uses the official IEEE Access template with
-blue headings, white pages, and two columns. Its numerical inputs are generated
-from checked experiment artifacts. See [`paper/ACCESS_README.md`](paper/ACCESS_README.md)
-for the compiled PDF, evidence corrections, verification reports, and build
-instructions. The legacy modular manuscript below remains a separate entry point.
+The root [`main.tex`](main.tex), *When Valid Counterfactuals Fail as Actions:
+Certified Causal Recourse Under Model Uncertainty*, reports the v2 study. Every
+number in it comes from `runs/v2` through `paper/build_v2_evidence.py`, which
+checks the numbers as it generates them.
+
+- **Phase 0: hygiene rerun** (`run_v2_phase0.sh`, `docs/PREREGISTRATION_v2.md`).
+  - Tuning never looks at the test split, and imputation happens after the split.
+  - Up to 500 applicants per dataset and 10 search seeds; all 240 runs completed.
+- **Twin worlds** (`run_v2_twin.sh`, `docs/PREREGISTRATION_v2_twin.md`).
+  - A hidden true SCM, fitted to real data with a perturbed graph and stored
+    noise, judges every plan (`src/scm/twin.py`, `experiments/09_twin_worlds.py`).
+- **CAC-R** (`src/methods/robust.py`).
+  - Searches over a bootstrap ensemble of plausible SCMs.
+  - Gives each plan a Clopper–Pearson certificate from an independent audit
+    ensemble.
+- **Audits** (`run_v2_audits.sh`, `experiments/11_real_certificates.py`).
+  - A refitted SCM, closed-form synthetic worlds, and certificates for the
+    real-data plans.
+
+The demo (`python -m demo_v2`, http://127.0.0.1:8600) shows the v2 results.
+It adds CAC-R as a fifth method, a "works in K of 20 plausible worlds" certificate
+on every piece of advice, and a **Hidden truth** view with the twin-world results.
+Run `python -m demo_v2.precompute` once so that the first clicks are instant.
+
+`make v2` reruns everything, and `make v2-paper` rebuilds the numbers and the
+PDF. Execution notes are in `docs/DEVIATIONS_v2.md`, and build and upload
+details are in [`paper/ACCESS_README.md`](paper/ACCESS_README.md).
+
+The text below describes the original (v1) project.
 
 **Black Box → Actionable Insight.** When a model rejects someone, the usual
 counterfactual explanation tells them the nearest input that would flip the

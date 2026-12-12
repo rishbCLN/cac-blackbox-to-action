@@ -62,3 +62,10 @@ paper/main.pdf
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# v2 experiment outputs
+/runs/
+
+# demo v2: rebuildable caches (python -m demo_v2.precompute)
+demo_v2/cache/ens_*.joblib
+demo_v2/cache/cacr_*.joblib
