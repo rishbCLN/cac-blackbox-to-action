@@ -74,14 +74,14 @@
 \doi{Not assigned; manuscript under review}
 \title{When Valid Counterfactuals Fail as Actions: Certified Causal Recourse Under Model Uncertainty}
 \author{\uppercase{Rishabh Kumar}\authorrefmark{1}, \uppercase{Shashwat Karn}\authorrefmark{1}, \uppercase{Vicky Kumar Singh}\authorrefmark{1}, and \uppercase{Priyadharsini M}\authorrefmark{2}}
-\address[1]{School of Computer Science and Engineering, Vellore Institute of Technology, Vellore 632014, Tamil Nadu, India (Reg. Nos.: 24BCE0740, 24BCE0552, 24BCE0523; e-mail: rishabh.kumar2024@vitstudent.ac.in, shashwat.karn2024@vitstudent.ac.in).}
+\address[1]{School of Computer Science and Engineering, Vellore Institute of Technology, Vellore 632014, Tamil Nadu, India (Reg. Nos.: 24BCE0740, 24BCE0552, 24BCE0523; e-mail: rishabh.kumar2024@vitstudent.ac.in, shashwat.karn2024@vitstudent.ac.in, vicky.kumarsingh2024@vitstudent.ac.in).}
 \address[2]{School of Computer Science and Engineering, Vellore Institute of Technology, Vellore 632014, Tamil Nadu, India (e-mail: priyadharsini.m@vit.ac.in).}
 \tfootnote{This work was supported by VIT internal research allocations. Correspondence to Priyadharsini M (priyadharsini.m@vit.ac.in). Author contributions: R. Kumar conceived the problem, designed and implemented \CAC{} and \CACR{}, built the causal evaluation pipeline and the twin-world protocol, ran the benchmark, multi-seed, ablation and statistical analyses, and wrote the manuscript; S. Karn carried out the refitted structural equation experiments and contributed to the analysis of threats to validity; V. K. Singh assisted in checking the dataset preprocessing; P. M supervised the project. All conclusions depend on the stated structural assumptions and action rules. No experiments with human subjects were carried out for this research.}
 \markboth{Kumar \emph{et al.}: Certified Causal Recourse Under Model Uncertainty}
          {Kumar \emph{et al.}: Certified Causal Recourse Under Model Uncertainty}
 
 \begin{abstract}
-A counterfactual explanation gives a rejected applicant a way to modify features to obtain a different outcome. While most approaches consider each feature independently, in reality features depend on each other: changing one alters others, and the resulting record can still be rejected. Causal recourse approaches solve this issue by simulating actions through a structural causal model (\SCM{}), yet they are usually evaluated using the same \SCM{} they searched with, making their success partly true by construction. We address both challenges. First, Causal Actionable Counterfactuals (\CAC{}) searches over admissible actions and scores each one on the record its \SCM{} generates. We evaluate \CAC{} using a pre-registered protocol on \TotalApplicants{} rejected applicants across four datasets, \CacSeeds{} search seeds, and six methods, with joint usability ($U$: the same plan is approved after replay and follows the action rules) as the primary metric. On HELOC, Wachter-style search achieves \HelocWachterValidity\% proposal validity but only \HelocWachterUsable\% usability, whereas \CAC{} achieves \HelocCacUsable\%. Next, we eliminate circular evaluation using semi-synthetic twin worlds: a hidden true \SCM{}, learned from actual data and different from the expert graph, evaluates every proposal with each applicant's true noise. In this setting, single-model causal techniques lose usability (MINT drops to \TwinHelocMintUtrue\% on HELOC). We therefore introduce \CACR{}, which accepts a plan only when it works across most members of a bootstrapped ensemble of plausible \SCM{}s and attaches a certificate from an independent ensemble---a Clopper--Pearson lower bound on the probability that the plan succeeds. \CACR{} achieves \TwinAdultCacrUtrue\%, \TwinGermanCacrUtrue\%, and \TwinHelocCacrUtrue\% true usability on Adult, German, and HELOC twins. Its certificate predicts true success far better than single-model replay (AUC \CertAllAucCert{} against \CertAllAucSingle{}), and plans certified across all audit ensemble members truly work \CertAllFullRate\% of the time, exceeding their mean bound of \CertAllFullBound\%.
+Counterfactual explanations propose feature alterations to change the outcome for rejected applicants. Most approaches assume features are independent, even though they relate to each other: changing one alters others, which can leave the modified record rejected. In causal recourse, action simulation runs through a structural causal model (\SCM{}), and evaluation is almost always done on the same \SCM{} used in search, making success partly true by design. Causal Actionable Counterfactuals (\CAC{}) searches over admissible actions and evaluates them according to the \SCM{}-generated record. Under a pre-registered protocol covering \TotalApplicants{} rejected applicants, four datasets, \CacSeeds{} search seeds, and six methods with joint usability ($U$: replay approval plus action rules on the same plan) as the main metric, Wachter search achieves \HelocWachterValidity\% proposal validity on HELOC but only \HelocWachterUsable\% usability, whereas \CAC{} reaches \HelocCacUsable\% usability. To avoid circular evaluation, semi-synthetic twin worlds test every proposal under a hidden true \SCM{}, learned from real data and distinct from the expert graph, with each applicant's true noise. Here single-model causal approaches lose usability (MINT drops to \TwinHelocMintUtrue\% on HELOC). We introduce \CACR{}, which accepts plans succeeding on most plausible \SCM{}s sampled by bootstrapping and attaches a Clopper--Pearson lower bound certificate from an independent ensemble. \CACR{} reaches \TwinAdultCacrUtrue\%, \TwinGermanCacrUtrue\%, and \TwinHelocCacrUtrue\% true usability on Adult, German, and HELOC twins, outperforming single-model replay at predicting true success (AUC \CertAllAucCert{} vs.\ \CertAllAucSingle{}).
 \end{abstract}
 
 \begin{keywords}
@@ -125,8 +125,8 @@ Recourse strategies are of two types. The first treats features as independent k
 Wachter \emph{et al.}~\cite{wachter2017counterfactual} & Point $z$ & None & Soft penalties & -- & No & Own proposal \\
 DiCE~\cite{mothilal2020dice} & Points $\{z_\ell\}$ & None & Feature locking & -- & No & Own proposal \\
 Ustun \emph{et al.}~\cite{ustun2019actionable} & Action $a$ & None (linear) & Hard integer & -- & Partial & Own proposal \\
-Karimi \emph{et al.}~\cite{karimi2021recourse} & Action $a$ & Known SCM & Domain bounds & None & No & Same SCM \\
-MINT / probabilistic~\cite{karimi2020imperfect} & Action $a$ & Probabilistic SCM & Cost & Equations & Partial & Synthetic SCMs \\
+MINT, Karimi \emph{et al.}~\cite{karimi2021recourse} & Action $a$ & Known SCM & Domain bounds & None & No & Same SCM \\
+Karimi \emph{et al.} (probabilistic)~\cite{karimi2020imperfect} & Action $a$ & Probabilistic SCM & Cost & Equations & Partial & Synthetic SCMs \\
 ROAR~\cite{upadhyay2021robust} & Point $z$ & None & Bounds & Model shift only & No & Shifted model \\
 \rowcolor{AccessPale}
 \textbf{\CAC{} / \CACR{} (ours)} & Action $a$ & Non-linear SCM ensemble & Quantile grids & Graph, equations; certificate & \textbf{Yes} & \textbf{Hidden true SCM} \\
@@ -287,7 +287,7 @@ where $q = \tau + \TargetMargin$ adds a margin above the threshold. $H$ penalize
 \caption{Evolutionary causal action search (\CAC{} and \CACR{})}
 \label{alg:cac}
 \begin{algorithmic}[1]
-\Require Applicant $x$, black box $p_+$, \SCM{} $\SCM$ (for \CACR{} also a search ensemble $\{\SCM_1,\dots,\SCM_M\}$ and $\delta$), grids $\mathcal{G}$, $k=\CounterfactualCount$
+\Require Applicant $x$, black box $p_+$, structural causal model $\SCM$ (for \CACR{} also a search ensemble $\{\SCM_1,\dots,\SCM_M\}$ and $\delta$), grids $\mathcal{G}$, $k=\CounterfactualCount$
 \State Abduct noise $u_x$ under $\SCM$ (and under every $\SCM_m$)
 \State Seed a legal population $\mathcal{P}$ of $\PopulationSize$ actions on $\mathcal{G}$; archive $\mathcal{A} \leftarrow \emptyset$
 \For{$\mathrm{gen} = 1$ to $\MaxGenerations$}
@@ -364,7 +364,7 @@ The data pipeline avoids three typical leaks. First, missing values are imputed 
 \item \textbf{Wachter-style optimization~\cite{wachter2017counterfactual}:} L-BFGS-B with up to 8 restarts and 300 iterations, finite differences for gradient estimation, and an increasing prediction coefficient until the decision changes.
 \item \textbf{DiCE-random~\cite{mothilal2020dice}:} the \artifact{dice-ml} package using its random-sampling generator.
 \item \textbf{Grid reference:} enumerates actions along the same grids in increasing order of cost and stops once the least costly flipping plans are proven on the grid (up to 200,000 evaluations). It scores proposed points rather than replayed records.
-\item \textbf{MINT~\cite{karimi2020imperfect}:} identical cost-ordered enumeration, except each candidate action is replayed through the \SCM{} prior to scoring, yielding the cheapest causal plan on the grid. This provides a strong causal baseline sharing \CAC{}'s \SCM{}.
+\item \textbf{MINT~\cite{karimi2021recourse}:} identical cost-ordered enumeration, except each candidate action is replayed through the \SCM{} prior to scoring, yielding the cheapest causal plan on the grid. This provides a strong causal baseline sharing \CAC{}'s \SCM{}.
 \end{enumerate}
 The main results use search seed 42, whereas the \CacSeeds{}-seed study reruns every method with seeds 42 and 0--8. Search effort is reported in terms of black-box calls.
 
@@ -425,7 +425,7 @@ Table~\ref{tab:seeds} evaluates every method across \CacSeeds{} seeds. All \Seed
 
 \subsection{Ablation}
 \begin{table}[t]
-\caption{Ablation of the \CAC{} objective at seed 42. ``No prop.'' scores plans without causal propagation; ``No cost term'' sets $\lambda_c=0$. Ratio: cost without the cost term over the full cost.}
+\caption{Ablation of the \CAC{} objective at seed 42. ``No prop.'' scores plans without causal propagation; ``no cost'' sets $\lambda_c=0$; ``no plaus.'' sets $\lambda_p=0$. Ratio: cost with no cost term over the full cost.}
 \label{tab:ablation}
 \centering\footnotesize\setlength{\tabcolsep}{3pt}
 \input{paper/generated/access/ablation}
@@ -504,7 +504,7 @@ The certificate is calculated for every plan of every method, so it may serve as
 \input{paper/generated/access/scm}
 \end{table}
 
-Three additional checks confirm the twin-world findings. In the first check, when re-running the actual data plans using equations refitted on a separate half of the training records (Table~\ref{tab:refit}), \CAC{} preserves applicant-level usability at \AdultRefitUsable\% for Adult and \HelocRefitUsable\% for HELOC, while MINT decreases to \AdultMintRefitUsable\% and \HelocMintRefitUsable\%, respectively, with only \HelocMintRefitSurvival\% of MINT's individual HELOC plans making it through compared to \HelocRefitSurvival\% for \CAC{}. The least expensive plan that barely works in one estimate is the most fragile, matching the pattern observed in the twin worlds against a real truth. Second, across two small synthetic worlds with closed-form equations (Table~\ref{tab:known}), \CAC{} and MINT each maintain \SynthReachCacTrueUsable\% true usability in Reach. In Block, however, at least \BlockUnreachable{} out of the \BlockApplicants{} applicants cannot be served by any allowed action (a bound ignoring the action budget); \CAC{} and MINT serve \SynthBlockCacTrueUsable\% and \SynthBlockMintTrueUsable\%, respectively, and the share they promise under their own \SCM{} nearly matches the share that truly works (Table~\ref{tab:known}). Lastly, Table~\ref{tab:scm} shows that many expert edges on German and HELOC lack observational support for their direction: expert graphs remain assumptions, which motivates testing what occurs when they are wrong.
+Three additional checks confirm the twin-world findings. In the first check, when re-running the actual data plans using equations refitted on a separate half of the training records (Table~\ref{tab:refit}), \CAC{} preserves applicant-level usability at \AdultRefitUsable\% for Adult and \HelocRefitUsable\% for HELOC, while MINT decreases to \AdultMintRefitUsable\% and \HelocMintRefitUsable\%, respectively, with only \HelocMintRefitSurvival\% of MINT's individual HELOC plans making it through compared to \HelocRefitSurvival\% for \CAC{}. On HELOC, the least expensive plan that barely works in one estimate is the most fragile, matching the pattern observed in the twin worlds against a real truth. Adult is an exception at the level of single plans: more of MINT's plans survive refitting than \CAC{}'s (\AdultMintRefitSurvival\% against \AdultRefitSurvival\%), although \CAC{} still serves more applicants. Second, across two small synthetic worlds with closed-form equations (Table~\ref{tab:known}), \CAC{} and MINT each maintain \SynthReachCacTrueUsable\% true usability in Reach. In Block, however, at least \BlockUnreachable{} out of the \BlockApplicants{} applicants cannot be served by any allowed action (a bound ignoring the action budget); \CAC{} and MINT serve \SynthBlockCacTrueUsable\% and \SynthBlockMintTrueUsable\%, respectively, and the share they promise under their own \SCM{} nearly matches the share that truly works (Table~\ref{tab:known}). Lastly, Table~\ref{tab:scm} shows that many expert edges on German and HELOC lack observational support for their direction: expert graphs remain assumptions, which motivates testing what occurs when they are wrong.
 
 
 \subsection{Certificates on Real Data (Exploratory)}
@@ -525,7 +525,7 @@ Even on real data with no hidden truth to compare against, one can still compute
 \input{paper/generated/access/hypotheses}
 \end{table}
 
-The seven hypotheses set before the runs are listed in Table~\ref{tab:hypotheses}. \HypothesesHeld{} of them held, while the remaining two failed, and both failures carry valuable lessons. H1 did not pass since MINT matches \CAC{} on HELOC: both serve every applicant under the \SCM{} they searched with, showing the very circularity that the twin worlds were built to remove (in which \CACR{} decisively defeats MINT). H2 did not pass since replay does not only hurt point-based policies: HELOC shows that Random's usability ($U=\HelocRandomUsable\%$) is higher than its proposal validity ($V=\HelocRandomValidity\%$), as side effects rescue many proposals that the model rejects as proposed.
+The seven hypotheses set before the runs are listed in Table~\ref{tab:hypotheses}. Five of them held, while the remaining two failed, and both failures carry valuable lessons. H1 did not pass since MINT matches \CAC{} on HELOC: both serve every applicant under the \SCM{} they searched with, showing the very circularity that the twin worlds were built to remove (in which \CACR{} decisively defeats MINT). H2 did not pass since replay does not only hurt point-based policies: HELOC shows that Random's usability ($U=\HelocRandomUsable\%$) is higher than its proposal validity ($V=\HelocRandomValidity\%$), as side effects rescue many proposals that the model rejects as proposed.
 
 \subsection{Verification}
 Every number reported in this paper is generated from saved artifacts by a single script that also verifies consistency: all methods are evaluated on the identical applicant pool; every headline field is recomputed from proposal-level records; all seed runs are complete with every applicant retained in the denominator; seed-42 outcomes in the seed study match the main study; model selection never touched the test split; both pre-registration documents remain unaltered since the runs began; and the test suite passes (\TestsPassed{} tests, \TestsSkipped{} skipped).
@@ -537,7 +537,7 @@ Every number reported in this paper is generated from saved artifacts by a singl
 \subsection{What the Results Mean}
 Two distinct processes drive these figures. The first is the well-known gap: a point in feature space is not an action in reality. On HELOC, dependencies link several attributes: opening accounts shifts mean account age, total account count affects the fraction carrying a balance, and both influence the external risk score. In point-based optimization, features change one at a time until just past the boundary, so when replay updates descendants, the record frequently slips back (Proposition~\ref{prop:gap}). This same process can push a rejected proposal over the boundary, as seen with Random on HELOC; that is simply luck rather than a plan, and shows why we score the resulting record rather than the proposed point. When modified features have few descendants, as in most plans on Adult, German, and Diabetes, the cost of ignoring the causal graph is low.
 
-The second failure is novel to this study and affects causal methods: an \SCM{} used both to identify a plan and to grade it will grade that plan favorably. The twin worlds show how much of that grade is genuine. Any method returning the cheapest plan that barely clears the boundary in its estimated \SCM{} is most exposed, sitting right on the edge of the estimate. \CACR{} trades some effort to stay away from that edge across many plausible models simultaneously, while its certificate informs the user how far away the plan sits.
+The second failure affects causal methods and is rarely measured in recourse evaluations, even though uncertainty in the causal model has been studied before~\cite{karimi2020imperfect}: an \SCM{} used both to identify a plan and to grade it will grade that plan favorably. The twin worlds show how much of that grade is genuine. Any method returning the cheapest plan that barely clears the boundary in its estimated \SCM{} is most exposed, sitting right on the edge of the estimate. \CACR{} trades some effort to stay away from that edge across many plausible models simultaneously, while its certificate informs the user how far away the plan sits.
 
 \subsection{Limitations}
 \label{sec:limitations}
@@ -558,10 +558,10 @@ Tree-based classifiers produce flat loss surfaces, hampering gradient approaches
 Proposal validity is a bad proxy for how much recourse actually helps, while self-graded causal validity is no better. Across four real-world datasets, scoring the same proposal after causal replay leaves point-based approaches serving at most \HelocRandomUsable\% of HELOC applicants, whereas \CAC{} serves all applicants across all \CacSeeds{} seed trials. In twin worlds with a hidden true \SCM{}, causal methods relying on a single estimated \SCM{} also lose applicants. \CACR{}, which requires a plan to work across an ensemble of plausible \SCM{}s, serves at least \TwinAdultCacrUtrue\% of applicants under the truth on every dataset, outperforms every causal alternative when causal structure matters, and attaches a certificate whose bound held against the truth. When acting on features without descendants is enough, as on Adult, simple point-based search performs just as well. Recourse methods should be evaluated on the same plan, against a causal model unseen during search, and should report a measure of certainty. Future work should examine other forms of model error, such as hidden confounding, and evaluate certificates with real users.
 
 \section*{Data and Code Availability}
-All code, pre-registration files, archived artifacts, and the script producing every number in this paper are released alongside the manuscript. Running \texttt{make~v2} reproduces the study, and \texttt{make~v2-paper} regenerates the numbers and the PDF.
+All code, pre-registration files, and the script producing every number in this paper are available at \url{https://github.com/rishbCLN/cac-blackbox-to-action}. Running \texttt{make~v2} reproduces the study, and \texttt{make~v2-paper} regenerates the numbers and the PDF.
 
 \section*{Acknowledgment}
-The authors thank the School of Computer Science and Engineering and the Department of Computational Intelligence at VIT, Vellore, for computing facilities and research support.
+The authors thank the School of Computer Science and Engineering at VIT, Vellore, for computing facilities and research support.
 
 \begin{thebibliography}{00}\setlength{\itemsep}{-2.5pt}\setlength{\parskip}{0pt}
 \bibitem{karimi2022survey}
@@ -715,19 +715,19 @@ S. Holm,
 \emph{Scand. J. Statist.}, vol. 6, no. 2, pp. 65--70, 1979.
 \end{thebibliography}
 
-\begin{IEEEbiography}{Rishabh Kumar}
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{bios/rishabh.jpg}}]{Rishabh Kumar}
 is currently pursuing the B.Tech. degree in Computer Science and Engineering with the School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India (Reg. No.: 24BCE0740). He led the research and development of this work, including the problem formulation, the evolutionary search, the benchmark audits, the multi-seed runs, the statistical tests, the ablations, the verification checks and the writing. His research interests include explainable artificial intelligence, algorithmic recourse and auditing of machine learning systems.
 \end{IEEEbiography}
 
-\begin{IEEEbiography}{Shashwat Karn}
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{bios/shashwat.jpg}}]{Shashwat Karn}
 is currently pursuing the B.Tech. degree in Computer Science and Engineering with the School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India (Reg. No.: 24BCE0552). He contributed the analysis of how recourse depends on refitted structural equations and the discussion of threats to validity. His research interests include structural causal models, counterfactual explanations and automated decision-making.
 \end{IEEEbiography}
 
-\begin{IEEEbiography}{Vicky Kumar Singh}
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{bios/vicky.jpg}}]{Vicky Kumar Singh}
 is currently pursuing the B.Tech. degree in Computer Science and Engineering with the School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India (Reg. No.: 24BCE0523). Vicky Kumar Singh assisted in checking the dataset preprocessing for this work. Research interests include machine learning and model interpretability.
 \end{IEEEbiography}
 
-\begin{IEEEbiography}{Priyadharsini M}
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{bios/priyadharsini.jpg}}]{Priyadharsini M}
 is currently an Assistant Professor Senior Grade 1 with the School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India. Research interests include machine learning and explainable decision systems.
 \end{IEEEbiography}
 

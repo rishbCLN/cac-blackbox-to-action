@@ -281,13 +281,17 @@ def phase0_tables(head: pd.DataFrame, runs: pd.DataFrame, tests: pd.DataFrame) -
         nocost = r.loc["cac_no_cost"]
         macro(key(dataset) + "NoPropUsable", pct(noprop.usable))
         macro(key(dataset) + "NoCostCost", f"{nocost.cost_mean:.4f}")
-        if "cac_no_plaus" in r.index:
-            macro(key(dataset) + "NoPlausCost", f"{r.loc['cac_no_plaus', 'cost_mean']:.4f}")
+        noplaus = r.loc["cac_no_plaus"]
+        macro(key(dataset) + "NoPlausCost", f"{noplaus.cost_mean:.4f}")
+        macro(key(dataset) + "NoPlausUsable", pct(noplaus.usable))
         rows.append(" & ".join([LABEL[dataset], pct(base.usable), pct(noprop.usable),
-                                f"{base.cost_mean:.4f}", f"{nocost.cost_mean:.4f}",
+                                pct(noplaus.usable), f"{base.cost_mean:.4f}",
+                                f"{nocost.cost_mean:.4f}", f"{noplaus.cost_mean:.4f}",
                                 f"{nocost.cost_mean / base.cost_mean:.2f}"]) + r" \\")
-    table("ablation", r"Dataset & $U$ full & $U$ no prop. & Cost full & No cost term & Ratio",
-          rows, "lrrrrr")
+    table("ablation", r"Dataset & \multicolumn{3}{c}{$U$} & \multicolumn{3}{c}{Cost} & Ratio \\"
+          "\n" r"\cmidrule(lr){2-4}\cmidrule(lr){5-7}"
+          "\n" r" & full & no prop. & no plaus. & full & no cost & no plaus. & ",
+          rows, "lrrrrrrr")
 
     audit = read("decircular_audit")
     rows = []

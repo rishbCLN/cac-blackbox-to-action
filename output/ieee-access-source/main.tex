@@ -74,14 +74,14 @@
 \doi{Not assigned; manuscript under review}
 \title{When Valid Counterfactuals Fail as Actions: Certified Causal Recourse Under Model Uncertainty}
 \author{\uppercase{Rishabh Kumar}\authorrefmark{1}, \uppercase{Shashwat Karn}\authorrefmark{1}, \uppercase{Vicky Kumar Singh}\authorrefmark{1}, and \uppercase{Priyadharsini M}\authorrefmark{2}}
-\address[1]{School of Computer Science and Engineering, Vellore Institute of Technology, Vellore 632014, Tamil Nadu, India (Reg. Nos.: 24BCE0740, 24BCE0552, 24BCE0523; e-mail: rishabh.kumar2024@vitstudent.ac.in, shashwat.karn2024@vitstudent.ac.in).}
+\address[1]{School of Computer Science and Engineering, Vellore Institute of Technology, Vellore 632014, Tamil Nadu, India (Reg. Nos.: 24BCE0740, 24BCE0552, 24BCE0523; e-mail: rishabh.kumar2024@vitstudent.ac.in, shashwat.karn2024@vitstudent.ac.in, vicky.kumarsingh2024@vitstudent.ac.in).}
 \address[2]{School of Computer Science and Engineering, Vellore Institute of Technology, Vellore 632014, Tamil Nadu, India (e-mail: priyadharsini.m@vit.ac.in).}
 \tfootnote{This work was supported by VIT internal research allocations. Correspondence to Priyadharsini M (priyadharsini.m@vit.ac.in). Author contributions: R. Kumar conceived the problem, designed and implemented \CAC{} and \CACR{}, built the causal evaluation pipeline and the twin-world protocol, ran the benchmark, multi-seed, ablation and statistical analyses, and wrote the manuscript; S. Karn carried out the refitted structural equation experiments and contributed to the analysis of threats to validity; V. K. Singh assisted in checking the dataset preprocessing; P. M supervised the project. All conclusions depend on the stated structural assumptions and action rules. No experiments with human subjects were carried out for this research.}
 \markboth{Kumar \emph{et al.}: Certified Causal Recourse Under Model Uncertainty}
          {Kumar \emph{et al.}: Certified Causal Recourse Under Model Uncertainty}
 
 \begin{abstract}
-A counterfactual explanation tells a rejected applicant what to change to get a different decision. Most methods treat each feature as a separate dial, but real features depend on each other: changing one moves others, and the record that results can still be rejected. Causal recourse methods fix this by replaying actions through a structural causal model (\SCM{}), but they are usually judged by the same \SCM{} they searched with, so their success is partly true by construction. We address both problems. First, Causal Actionable Counterfactuals (\CAC{}) searches over admissible actions and scores each one on the record its \SCM{} says it produces. We evaluate it with a pre-registered protocol on \TotalApplicants{} rejected applicants from four datasets, \CacSeeds{} search seeds and six methods, with joint usability ($U$: the same plan is approved after replay and obeys the action rules) as the main measure. On HELOC, Wachter-style search reaches \HelocWachterValidity\% proposal validity but \HelocWachterUsable\% usability, while \CAC{} reaches \HelocCacUsable\%. Second, we remove the circular evaluation with semi-synthetic twin worlds: a hidden true \SCM{}, fitted to real data and different from the expert graph, judges every plan with each applicant's true noise. Here, single-model causal methods lose usability (MINT falls to \TwinHelocMintUtrue\% on HELOC). We therefore propose \CACR{}, which only accepts plans that work in most members of a bootstrap ensemble of plausible \SCM{}s, and attaches a certificate from an independent ensemble: a Clopper--Pearson lower bound on the chance that the plan works. \CACR{} reaches \TwinAdultCacrUtrue\%, \TwinGermanCacrUtrue\% and \TwinHelocCacrUtrue\% true usability on Adult, German and HELOC twins. Its certificate predicts true success far better than single-model replay (AUC \CertAllAucCert{} versus \CertAllAucSingle{}), and plans certified in all audit members truly work \CertAllFullRate\% of the time, above their mean bound of \CertAllFullBound\%.
+Counterfactual explanations propose feature alterations to change the outcome for rejected applicants. Most approaches assume features are independent, even though they relate to each other: changing one alters others, which can leave the modified record rejected. In causal recourse, action simulation runs through a structural causal model (\SCM{}), and evaluation is almost always done on the same \SCM{} used in search, making success partly true by design. Causal Actionable Counterfactuals (\CAC{}) searches over admissible actions and evaluates them according to the \SCM{}-generated record. Under a pre-registered protocol covering \TotalApplicants{} rejected applicants, four datasets, \CacSeeds{} search seeds, and six methods with joint usability ($U$: replay approval plus action rules on the same plan) as the main metric, Wachter search achieves \HelocWachterValidity\% proposal validity on HELOC but only \HelocWachterUsable\% usability, whereas \CAC{} reaches \HelocCacUsable\% usability. To avoid circular evaluation, semi-synthetic twin worlds test every proposal under a hidden true \SCM{}, learned from real data and distinct from the expert graph, with each applicant's true noise. Here single-model causal approaches lose usability (MINT drops to \TwinHelocMintUtrue\% on HELOC). We introduce \CACR{}, which accepts plans succeeding on most plausible \SCM{}s sampled by bootstrapping and attaches a Clopper--Pearson lower bound certificate from an independent ensemble. \CACR{} reaches \TwinAdultCacrUtrue\%, \TwinGermanCacrUtrue\%, and \TwinHelocCacrUtrue\% true usability on Adult, German, and HELOC twins, outperforming single-model replay at predicting true success (AUC \CertAllAucCert{} vs.\ \CertAllAucSingle{}).
 \end{abstract}
 
 \begin{keywords}
@@ -93,25 +93,25 @@ Algorithmic recourse, Black-box classification, Causal inference, Counterfactual
 %======================================================================
 \section{Introduction}
 \label{sec:introduction}
-\PARstart{W}{hen} an automated system turns someone down, a list of feature weights is of little use to them. They need to know what they can do to get a different answer~\cite{karimi2022survey, verma2020counterfactual}. This is the goal of algorithmic recourse: find changes that a person can make and that move a black-box classifier to a favorable decision~\cite{ustun2019actionable, wachter2017counterfactual, barocas2020hidden}.
+\PARstart{F}{or} individuals rejected by an automated system, a list of feature weights serves little purpose. Instead, they want to know what can be done to get a different decision outcome~\cite{karimi2022survey, verma2020counterfactual}. This is exactly what algorithmic recourse aims for---providing actions a person can undertake to move a black-box classifier toward a favorable decision~\cite{ustun2019actionable, wachter2017counterfactual, barocas2020hidden}.
 
-Most recourse methods solve a geometric problem~\cite{wachter2017counterfactual, mothilal2020dice}. Given a rejected record $x$ and a model $f$, they look for a nearby point $z$ with $f(z)=1$. This quietly assumes that each feature can be moved on its own. Real features are tied together by physical, social and institutional processes~\cite{karimi2021recourse, karimi2020imperfect}. When a person carries out an action $a$, the world reacts, and the record that results, $\widetilde{x}$, is usually not the point $z$ that the optimizer had in mind. If the model rejects $\widetilde{x}$, or if the plan breaks a rule such as ``age cannot go down'', the advice has failed.
+The majority of recourse approaches tackle a geometric problem~\cite{wachter2017counterfactual, mothilal2020dice}. For a rejected instance $x$ and a predictor $f$, they search for a neighboring point $z$ where $f(z)=1$. This approach implicitly assumes that variables can change independently. Variables are linked through physical, social, and institutional mechanisms~\cite{karimi2021recourse, karimi2020imperfect}. When an individual performs action $a$, the world responds, and the generated instance, $\widetilde{x}$, is unlikely to be the desired point $z$. Predictor rejection of $\widetilde{x}$, or the violation of constraints such as ``age cannot decrease'', indicates that the advice has failed.
 
-Causal recourse methods~\cite{karimi2021recourse, karimi2020imperfect} model this reaction with a structural causal model (\SCM{}). They have a quieter problem of their own. A causal method searches for plans that work \emph{in its \SCM{}}, and it is then scored by replaying its plans through the same \SCM{}. A perfect score is then partly guaranteed by construction. In practice the \SCM{} is an estimate: the graph comes from experts and misses some edges, and the equations are fitted to finite data. A plan that works in the estimate can fail in the world.
+Causal recourse~\cite{karimi2021recourse, karimi2020imperfect} relies on a structural causal model (\SCM{}). Still, this approach runs into a subtler problem. An algorithm looks for plans that are valid under its own \SCM{} and measures performance by re-running those same plans through that \SCM{}. Near-perfect results are thus built into the evaluation itself. In reality, the \SCM{} is only an estimate: domain experts build the graph and miss some edges, and equations are estimated from finite data. A plan that works in the estimate can still fail in the real world.
 
-This paper makes three contributions.
+This paper presents three contributions.
 \begin{enumerate}
-\item \textbf{A pre-registered benchmark with a same-plan measure.} We define separate checks for proposal validity ($V$), validity after causal replay ($R$), actionability ($A$) and state fidelity ($F$), and make applicant-level joint usability ($U = R \land A$ on the same plan) the main measure. We rerun the whole study with a protocol fixed in advance: tuning on training data only, imputation after the split, up to \QueryCap{} applicants per dataset, \CacSeeds{} search seeds, and every failure kept in the denominator. \CAC{}, our action search, serves every applicant in all of its \CacSeeds{} seed runs on all four datasets; on HELOC, no point-based method serves more than \HelocRandomUsable\% of applicants once the same plan must pass replay and the action rules.
-\item \textbf{A ground-truth evaluation that removes the circularity.} In semi-synthetic \emph{twin worlds}, a hidden true \SCM{} with a perturbed graph is fitted to real data, applicants are generated with stored noise, and every plan is judged by the true equations. Methods see only the generated data, the black box and the expert graph. This shows how much of a causal method's success is real.
-\item \textbf{\CACR{}: recourse that holds up when the causal model is wrong, with a certificate.} \CACR{} accepts a plan only if it works in at least $1-\delta$ of a bootstrap ensemble of plausible \SCM{}s, whose graphs add the missing edges that the data support. An independent audit ensemble then gives every plan a Clopper--Pearson lower bound on its chance of working. We show that this bound is valid under a stated assumption (Proposition~\ref{prop:cert}), check its calibration against the hidden truth, and test the plans under a retrained black box.
+\item \textbf{A pre-registered benchmark with a same-plan measure.} Separate checks are defined for proposal validity ($V$), validity after causal replay ($R$), actionability ($A$), and state fidelity ($F$), with applicant-level joint usability ($U = R \land A$ on the same plan) as the primary metric. We rerun the entire study under a protocol fixed in advance: tuning on training data only, imputation post-split, up to \QueryCap{} applicants per dataset, \CacSeeds{} search seeds, and every failure kept in the denominator. \CAC{}, our action search, serves every applicant across all \CacSeeds{} seed runs on all four datasets; on HELOC, no point-based method serves more than \HelocRandomUsable\% of applicants once the same plan must pass causal replay and the action rules.
+\item \textbf{A ground-truth evaluation free of circularity.} For the semi-synthetic \emph{twin worlds}, a hidden true \SCM{} with a perturbed graph is fitted on real data, applicants are sampled using stored noise, and all plans are judged with the true equations. Methods only have access to the sampled data, the black box, and the expert graph, revealing the true degree of success of a causal method.
+\item \textbf{\CACR{}: robust recourse under a wrong causal model, with a certificate.} \CACR{} admits a plan only if it succeeds across at least a $1-\delta$ fraction of a bootstrap ensemble of plausible \SCM{}s whose graphs add missing edges supported by the data. An independent audit ensemble then calculates a Clopper--Pearson lower bound on each plan's probability of success. We show that this bound holds true under a stated assumption (Proposition~\ref{prop:cert}), analyze its calibration against ground truth, and evaluate the plans with a retrained black box.
 \end{enumerate}
 
-Section~\ref{sec:related} reviews related work. Section~\ref{sec:method} describes replay, the audit measures, \CAC{} and \CACR{}. Section~\ref{sec:protocol} gives the experimental protocol, Section~\ref{sec:results} the results, Section~\ref{sec:discussion} the discussion and limits, and Section~\ref{sec:conclusion} concludes.
+Previous work is discussed in Section~\ref{sec:related}. The concepts of replay, audit criteria, \CAC{}, and \CACR{} are defined in Section~\ref{sec:method}. Section~\ref{sec:protocol} contains the experimental methodology, Section~\ref{sec:results} the results, Section~\ref{sec:discussion} the discussion and limitations, and Section~\ref{sec:conclusion} the conclusion.
 
 %======================================================================
 \section{Related Work}
 \label{sec:related}
-Recourse methods fall into two broad groups. The first treats features as independent knobs. The second models how a change in one feature flows to others. Table~\ref{tab:comparison} compares common approaches.
+Recourse strategies are of two types. The first treats features as independent knobs, while the second considers how a change in one feature affects others. Table~\ref{tab:comparison} presents common approaches.
 
 \begin{table*}[t]
 \caption{Comparison of recourse and counterfactual explanation methods.}
@@ -125,8 +125,8 @@ Recourse methods fall into two broad groups. The first treats features as indepe
 Wachter \emph{et al.}~\cite{wachter2017counterfactual} & Point $z$ & None & Soft penalties & -- & No & Own proposal \\
 DiCE~\cite{mothilal2020dice} & Points $\{z_\ell\}$ & None & Feature locking & -- & No & Own proposal \\
 Ustun \emph{et al.}~\cite{ustun2019actionable} & Action $a$ & None (linear) & Hard integer & -- & Partial & Own proposal \\
-Karimi \emph{et al.}~\cite{karimi2021recourse} & Action $a$ & Known SCM & Domain bounds & None & No & Same SCM \\
-MINT / probabilistic~\cite{karimi2020imperfect} & Action $a$ & Probabilistic SCM & Cost & Equations & Partial & Synthetic SCMs \\
+MINT, Karimi \emph{et al.}~\cite{karimi2021recourse} & Action $a$ & Known SCM & Domain bounds & None & No & Same SCM \\
+Karimi \emph{et al.} (probabilistic)~\cite{karimi2020imperfect} & Action $a$ & Probabilistic SCM & Cost & Equations & Partial & Synthetic SCMs \\
 ROAR~\cite{upadhyay2021robust} & Point $z$ & None & Bounds & Model shift only & No & Shifted model \\
 \rowcolor{AccessPale}
 \textbf{\CAC{} / \CACR{} (ours)} & Action $a$ & Non-linear SCM ensemble & Quantile grids & Graph, equations; certificate & \textbf{Yes} & \textbf{Hidden true SCM} \\
@@ -135,18 +135,18 @@ ROAR~\cite{upadhyay2021robust} & Point $z$ & None & Bounds & Model shift only & 
 \end{table*}
 
 \subsection{Point-Based Counterfactuals and Actionability Constraints}
-Wachter \emph{et al.}~\cite{wachter2017counterfactual} framed recourse as optimization in feature space: find the closest point that changes the decision. DiCE~\cite{mothilal2020dice} produces a diverse set of counterfactuals. Ustun \emph{et al.}~\cite{ustun2019actionable} write feasibility rules for linear models as an integer program. FACE~\cite{poyiadzi2020face} follows paths through dense regions of the data, and Van Looveren and Klaise~\cite{vanlooveren2021interpretable} use class prototypes to guide the search. Multi-objective search, for example with NSGA-II~\cite{deb2002nsga, dandl2020multi}, trades off several goals at once. All of these methods assume that a feature can change without disturbing the features that depend on it.
+Wachter \emph{et al.}~\cite{wachter2017counterfactual} formulated recourse as an optimization problem in feature space: find the closest point that switches the decision. DiCE~\cite{mothilal2020dice} generates a diverse set of counterfactual examples. Ustun \emph{et al.}~\cite{ustun2019actionable} encode feasibility constraints for linear models via an integer programming formulation. FACE~\cite{poyiadzi2020face} tracks paths through high-density regions of the data, while Van Looveren and Klaise~\cite{vanlooveren2021interpretable} use class prototypes to guide the search. Multi-objective optimization methods such as NSGA-II~\cite{deb2002nsga, dandl2020multi} trade off multiple objectives simultaneously. All of these methods implicitly assume that a feature can vary without disturbing the features that depend on it.
 
 \subsection{Causal Algorithmic Recourse}
-Karimi \emph{et al.}~\cite{karimi2021recourse} recast recourse as an intervention in an \SCM{}: the person acts on some variables and the effects flow through the structural equations. Barocas \emph{et al.}~\cite{barocas2020hidden} and the survey by Karimi \emph{et al.}~\cite{karimi2022survey} argue that recourse must respect how the world works. Karimi \emph{et al.}~\cite{karimi2020imperfect} also study recourse when the equations are not known, using probabilistic models of the equations under a known graph; Dominguez-Olmedo \emph{et al.}~\cite{dominguez2022adversarial} ask for recourse that survives small adversarial changes to the individual's features. These methods treat the graph as given. In our twin worlds the graph itself is wrong in a realistic way, and the equations are non-linear trees fitted to mixed-type data.
+Karimi \emph{et al.}~\cite{karimi2021recourse} recast recourse as an intervention in an \SCM{}, whereby an agent acts on selected variables and the effects propagate through structural equations. Barocas \emph{et al.}~\cite{barocas2020hidden} and the survey by Karimi \emph{et al.}~\cite{karimi2022survey} argue that recourse must reflect how the world actually operates. Karimi \emph{et al.}~\cite{karimi2020imperfect} also consider recourse when the equations are unknown, working with probabilistic models of equations over a fixed graph structure; Dominguez-Olmedo \emph{et al.}~\cite{dominguez2022adversarial} require recourse that survives small adversarial perturbations of the individual's features. These methods all treat the graph as given. In our twin worlds, the graph itself is faulty in a realistic way, and the equations represent non-linear trees fitted to variables of mixed types.
 
 \subsection{Robustness, Model Shift and Evaluation}
-Upadhyay \emph{et al.}~\cite{upadhyay2021robust} and Rawal \emph{et al.}~\cite{rawal2020wild} show that recourse can be invalidated when the classifier is retrained, and Pawelczyk \emph{et al.}~\cite{pawelczyk2020multiplicity} show the same across equally good models. CARLA~\cite{pawelczyk2021carla} made recourse methods easier to compare, but scores methods by whether their proposed points are valid. Semi-synthetic benchmarks that fit generative models to real data, such as RealCause~\cite{neal2020realcause}, are standard in causal effect estimation; we use the same idea to give recourse a ground truth. Our certificate is a one-sided binomial bound~\cite{clopper1934binomial} computed on an ensemble that the search never saw, which is the same split logic used in conformal prediction~\cite{vovk2005algorithmic}.
+Recourse can become invalid when the classifier is retrained, as Upadhyay \emph{et al.}~\cite{upadhyay2021robust} and Rawal \emph{et al.}~\cite{rawal2020wild} demonstrate, while Pawelczyk \emph{et al.}~\cite{pawelczyk2020multiplicity} show the same across models of equal accuracy. CARLA~\cite{pawelczyk2021carla} simplified the comparison of recourse methods, although it evaluates them by whether their suggested points are valid. Semi-synthetic benchmarks that fit generative models to real data, such as RealCause~\cite{neal2020realcause}, are standard in causal effect estimation; we apply the same idea to give recourse a ground truth. Our certificate is a one-sided binomial bound~\cite{clopper1934binomial} computed on an ensemble unseen by the search, following the split logic used in conformal prediction~\cite{vovk2005algorithmic}.
 
 %======================================================================
 \section{Proposed Method}
 \label{sec:method}
-This section defines the recourse problem, causal replay, the audit measures, the \CAC{} search, and the robust variant \CACR{} with its certificate.
+In this section, we define the recourse problem, causal replay, the audit metrics, the \CAC{} search procedure, and the robust variant \CACR{} along with its certificate.
 
 \begin{figure*}[t]
 \centering
@@ -155,7 +155,7 @@ This section defines the recourse problem, causal replay, the audit measures, th
     minimum height=11mm,text width=25mm,inner xsep=2pt,align=center,font=\footnotesize},
   audit/.style={draw=AccessNavy,fill=white,rounded corners=2pt,
     minimum height=9mm,text width=24mm,inner xsep=2pt,align=center,font=\footnotesize},
-  final/.style={draw=accessblue,fill=accessblue,text=white,rounded corners=2pt,
+  final/.style={draw=AccessNavy,fill=AccessMid!40,very thick,rounded corners=2pt,
     minimum height=11mm,text width=25mm,inner xsep=2pt,align=center,font=\footnotesize\bfseries},
   arrow/.style={-{Latex[length=2mm]},line width=.7pt,draw=accessblue},
   dasharrow/.style={-{Latex[length=2mm]},line width=.7pt,dashed,draw=AccessNavy},
@@ -186,14 +186,14 @@ This section defines the recourse problem, causal replay, the audit measures, th
 \end{figure*}
 
 \subsection{Recourse Formulation}
-Let $x = (x_1, \dots, x_d) \in \mathcal{X}$ be a person's record over mixed-type features. A black-box classifier gives the probability $p_+(x)$ of the favorable class and approves when $f(x) = \ind\{p_+(x) \ge \tau\}$, with $\tau = \DecisionThreshold$. We study people who are rejected, $f(x)=0$. A recommendation is a pair $(z, a)$: a target point and an action $a = (S, v_S)$, where $S$ is the set of features the person changes directly and $v_S$ their new values. The methods may only query $p_+$; they never see its internals.
+Let $x = (x_1, \dots, x_d) \in \mathcal{X}$ denote an individual's record across mixed-type features. A black-box classifier estimates the probability $p_+(x)$ of the favorable class and grants approval when $f(x) = \ind\{p_+(x) \ge \tau\}$, with threshold $\tau = \DecisionThreshold$. We focus on individuals rejected by the model, i.e., $f(x)=0$. A recommendation is defined as a pair $(z, a)$, where $z$ is a target point and $a = (S, v_S)$ is an action specifying the modified feature set $S$ and its new values $v_S$. Methods may query only $p_+$ and have no access to its internals.
 
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}[
   cnode/.style={circle,draw=accessblue,fill=AccessPale,thick,minimum size=8mm,font=\footnotesize\bfseries},
   actnode/.style={circle,draw=AccessNavy,fill=AccessMid!40,very thick,minimum size=8mm,font=\footnotesize\bfseries},
-  outnode/.style={rectangle,draw=accessblue,fill=accessblue,text=white,rounded corners=2pt,minimum height=7mm,minimum width=16mm,font=\footnotesize\bfseries},
+  outnode/.style={rectangle,draw=AccessNavy,fill=AccessMid!40,very thick,rounded corners=2pt,minimum height=7mm,minimum width=16mm,font=\footnotesize\bfseries},
   uvar/.style={font=\scriptsize\itshape,text=gray!80!black},
   arrow/.style={-{Latex[length=2mm]},line width=.8pt,draw=accessblue},
   doarrow/.style={-{Latex[length=2.5mm]},line width=1.2pt,draw=AccessNavy}
@@ -220,22 +220,22 @@ Let $x = (x_1, \dots, x_d) \in \mathcal{X}$ be a person's record over mixed-type
 \end{figure}
 
 \subsection{Structural Causal Models and Replay}
-An \SCM{} $\SCM = (\mathbf{S}, P_U)$ generates the observed variables from background noise $\mathbf{U} \sim P_U$. Each variable is set by its parents in a directed acyclic graph:
+The structural causal model $\SCM = (\mathbf{S}, P_U)$ generates observed variables from background noise $\mathbf{U} \sim P_U$. Each variable is a function of its parents in a directed acyclic graph:
 \begin{equation}
   X_j = f_j(\mathrm{PA}_j) + U_j \quad\text{or}\quad X_j \sim P(X_j \mid \mathrm{PA}_j),
   \label{eq:scm}
 \end{equation}
-for numeric and categorical nodes respectively. To see what an action does to a particular person we follow Pearl's three steps~\cite{pearl2009causality}:
+for numeric and categorical nodes respectively. To assess how an action affects a given individual, we follow Pearl's three-step procedure~\cite{pearl2009causality}:
 \begin{enumerate}
-\item \textbf{Abduction:} recover the noise values $u_x$ that explain $x$. For numeric and ordinal nodes this is the residual $u_j = x_j - \hat{f}_j(\mathrm{pa}_j)$; for categorical nodes it is the middle quantile of the observed category under the fitted $P(X_j \mid \mathrm{pa}_j)$.
-\item \textbf{Action:} replace the equation of each changed variable $j \in S$ with the constant $v_j$.
-\item \textbf{Replay:} recompute the descendants of $S$ in topological order with the same noise:
+\item \textbf{Abduction:} determine the noise values $u_x$ that explain $x$. For numeric and ordinal variables, this is the residual $u_j = x_j - \hat{f}_j(\mathrm{pa}_j)$; for categorical variables, it is the middle quantile of the observed category under the fitted $P(X_j \mid \mathrm{pa}_j)$.
+\item \textbf{Action:} substitute the constant $v_j$ for the structural equation of each modified variable $j \in S$.
+\item \textbf{Replay:} recompute the descendants of $S$ in topological order while holding the noise fixed:
 \begin{equation}
   \widetilde{x} = \Replay(x, a) = \SCM_{\mathrm{do}(X_S = v_S)}(u_x).
   \label{eq:replay}
 \end{equation}
 \end{enumerate}
-The structural equations are histogram gradient-boosted trees: regressors for numeric nodes and classifiers for categorical nodes, fitted on the training split only. Fig.~\ref{fig:dag} shows the flow.
+The structural equations are fitted using histogram gradient-boosted trees---regressors for numeric nodes and classifiers for categorical nodes---trained on the training split alone. Fig.~\ref{fig:dag} illustrates this process.
 
 \subsection{Audit Measures and Joint Usability}
 We keep four checks apart so that one cannot hide a failure in another:
@@ -246,17 +246,17 @@ We keep four checks apart so that one cannot hide a failure in another:
           &\qquad\;\, \land |S| \le \MaxActions \land C(x, a) \le 1\}, \label{eq:feasibility}\\
   F(x, z, a) &= V(x, z) \cdot \ind\bigl\{\max_j |z_j - \widetilde{x}_j| / s_j \le \epsilon\bigr\}. \label{eq:fidelity}
 \end{align}
-$V$ asks whether the proposed point is approved and $R$ whether the record the action really produces is approved. $A$ checks the domain rules: only changeable features ($\mathcal{F}_{\mathrm{act}}$), allowed directions ($\mathrm{Dir}$, e.g.\ age cannot decrease), at most \MaxActions{} changes, and effort within budget. $F$ asks whether the promised point is close to the resulting record, with $s_j$ the range of feature $j$ and $\epsilon = \FidelityTolerance$. For a point-based method, $S$ is the set of features its proposal changes.
+$V$ checks whether the suggested point is approved, and $R$ checks whether the record produced after replay is approved. $A$ checks the domain rules: only changeable features ($\mathcal{F}_{\mathrm{act}}$), permitted change directions ($\mathrm{Dir}$, e.g.\ age cannot decrease), at most \MaxActions{} changes, and cost within budget. $F$ checks whether the suggested point remains close to the replayed record, where $s_j$ is the range of feature $j$ and $\epsilon = \FidelityTolerance$. For point-based methods, $S$ is the set of modified features in the proposal.
 
-The main measure is \emph{joint usability}. Each applicant $i$ receives up to $k=\CounterfactualCount$ plans from method $m$ and counts as served only if one and the same plan passes both checks:
+Joint usability is our primary criterion. Each applicant $i$ receives up to $k=\CounterfactualCount$ proposals from method $m$, and counts as served only if a single plan satisfies both checks simultaneously:
 \begin{equation}
   U_{im} = \max_{\ell \le k} \bigl(R_{im\ell} \cdot A_{im\ell}\bigr), \qquad \widehat{U}_m = \frac{1}{n} \sum_{i=1}^n U_{im}.
   \label{eq:applicant}
 \end{equation}
-Without this rule a method could return one plan that the model approves but that breaks the rules, and a second plan that follows the rules but is still rejected. Counted separately, the two plans would cover both checks, but neither helps the person. The denominator $n$ is always every queried applicant; crashes and empty answers count as failures.
+Without this condition, a procedure may give an answer approved by the model that fails the rules, and a second answer that obeys the rules yet fails to be accepted. Considered independently, the two answers pass both checks, yet neither benefits the person. The denominator $n$ always includes all queried applicants, counting crashes and null answers as failures.
 
 \subsection{Why Valid Proposals Fail}
-The gap between $V$ and $R$ has a simple source, stated below. It is not deep, but it tells us what to look at in the data.
+The difference between $V$ and $R$ has a straightforward explanation, stated below. Although not deep, it highlights what to examine in the data.
 
 \begin{proposition}[Validity gap]\label{prop:gap}
 Let $\|\cdot\|$ be the range-scaled $L_1$ norm and suppose $p_+$ is $L$-Lipschitz on the segment between a proposal $z$ and its replayed record $\widetilde{x}=\Replay(x,a)$. If $p_+(z) - \tau > L\,\|\widetilde{x} - z\|$, then $R(x,a)=1$. Hence, over any set of proposals,
@@ -267,7 +267,7 @@ Let $\|\cdot\|$ be the range-scaled $L_1$ norm and suppose $p_+$ is $L$-Lipschit
 \begin{proof}
 $p_+(\widetilde{x}) \ge p_+(z) - L\|\widetilde{x}-z\| > \tau$. A proposal with $V=1$ and $R=0$ must therefore have margin $p_+(z)-\tau$ of at most $L\|\widetilde{x}-z\|$.
 \end{proof}
-The gap is driven by two things: how close a proposal sits to the decision boundary, and how far the descendants of the changed features move ($\|\widetilde{x}-z\|$ is the state-fidelity gap). Point-based optimizers stop as soon as they cross the boundary, so their margin is small, and in tightly linked domains such as credit bureau data the descendants move a lot. Changing only features without descendants gives $\widetilde{x}=z$ and no gap. \CAC{} avoids the problem by scoring $\widetilde{x}$ directly and asking for an extra margin.
+This gap stems from two factors: first, the proximity of a proposal to the decision boundary, and second, how far the descendants of modified features move ($\|\widetilde{x}-z\|$ is the state-fidelity gap). Point-based optimizers stop as soon as they cross the boundary, leaving only a small margin; in tightly linked domains such as credit bureau data, descendants shift substantially. Changing only features without descendants yields $\widetilde{x}=z$ and eliminates the gap. \CAC{} avoids this issue by scoring $\widetilde{x}$ directly and requiring an extra margin.
 
 \subsection{\CAC{}: Evolutionary Search over Actions}
 The effort of a plan is its normalized action cost
@@ -275,19 +275,19 @@ The effort of a plan is its normalized action cost
   C(x, a) = \frac{1}{B}\sum_{j \in S} w_j c_j(x_j, v_j),
   \label{eq:cost}
 \end{equation}
-where $w_j$ is a per-feature weight, $c_j$ the size of the move (linear distance for continuous features, steps between levels for ordinal ones, a switching cost for categorical ones), and $B$ scales the most expensive allowed plan to 1. Cost is charged on the actions only, not on the knock-on changes: someone who goes back to college pays for the degree, not again for the promotion it brings. \CAC{} minimizes
+where $w_j$ is a per-feature weight, $c_j$ is the size of the move (linear distance for continuous features, steps between levels for ordinal features, and a switching cost for categorical features), and $B$ normalizes the most expensive permitted plan to 1. Cost is imposed solely on direct actions rather than knock-on effects: someone who returns to college pays for the degree, not again for the resulting promotion. \CAC{} minimizes
 \begin{align}
   J(a; x) &= \lambda_v \frac{[q - p_+(\Replay(x, a))]_+}{q} + \lambda_c C(x, a) \nonumber \\
           &\quad + \lambda_f H(x, a) + \lambda_p P(\Replay(x, a)),
   \label{eq:objective}
 \end{align}
-with $q = \tau + \TargetMargin$, a margin above the threshold. $H$ penalizes illegal actions and side effects on sensitive features that the person did not touch. $P$ is the mean range-scaled $L_1$ distance from the resulting record to its $K=\KnnK$ nearest approved training records, divided by the median of the same distance among approved records. The weights are $(\lambda_v, \lambda_c, \lambda_f, \lambda_p) = (\WeightValid, \WeightCost, \WeightFeas, \WeightPlaus)$. New values come from \GridPoints{} empirical quantiles per feature, so the search never suggests a value that nobody in the data holds.
+where $q = \tau + \TargetMargin$ adds a margin above the threshold. $H$ penalizes invalid actions as well as side effects on sensitive attributes that were not altered. $P$ is the average range-scaled $L_1$ distance between the resulting record and its $K=\KnnK$ nearest approved training records, normalized by the median of that distance among approved records. The weight coefficients are $(\lambda_v, \lambda_c, \lambda_f, \lambda_p) = (\WeightValid, \WeightCost, \WeightFeas, \WeightPlaus)$. Candidate values are chosen from the \GridPoints{} empirical quantiles for each attribute, ensuring that the search proposes existing values only.
 
 \begin{algorithm}[t]
 \caption{Evolutionary causal action search (\CAC{} and \CACR{})}
 \label{alg:cac}
 \begin{algorithmic}[1]
-\Require Applicant $x$, black box $p_+$, \SCM{} $\SCM$ (for \CACR{} also a search ensemble $\{\SCM_1,\dots,\SCM_M\}$ and $\delta$), grids $\mathcal{G}$, $k=\CounterfactualCount$
+\Require Applicant $x$, black box $p_+$, structural causal model $\SCM$ (for \CACR{} also a search ensemble $\{\SCM_1,\dots,\SCM_M\}$ and $\delta$), grids $\mathcal{G}$, $k=\CounterfactualCount$
 \State Abduct noise $u_x$ under $\SCM$ (and under every $\SCM_m$)
 \State Seed a legal population $\mathcal{P}$ of $\PopulationSize$ actions on $\mathcal{G}$; archive $\mathcal{A} \leftarrow \emptyset$
 \For{$\mathrm{gen} = 1$ to $\MaxGenerations$}
@@ -306,20 +306,20 @@ with $q = \tau + \TargetMargin$, a margin above the threshold. $H$ penalizes ill
 \end{algorithmic}
 \end{algorithm}
 
-Algorithm~\ref{alg:cac} summarizes the search. We use a population method because the model is a black box, choosing which features to change is a discrete decision, and tree-based equations are flat almost everywhere. The first population contains every single-feature action at its cheapest and most expensive grid value, plus random plans with one to \MaxActions{} actions. Each generation, all plans are replayed and scored in one batch. Every plan that flips the model goes into an archive, so a good plan found early is never lost. The best \ElitePercent\% survive; the rest are refilled by uniform crossover, small jitter of values, and mutations that add, drop or swap an action. Children are snapped back onto the grids, and extra actions beyond \MaxActions{} are dropped at random rather than by cost, so the population does not drift toward cheap plans that fail. The search stops after \MaxGenerations{} generations or \SearchPatience{} generations without improvement.
+Algorithm~\ref{alg:cac} outlines the search process. A population approach is used due to the black-box nature of the model, the discreteness of feature selection, and mostly flat tree-based equations. All single-feature moves at minimum and maximum values of the grid, as well as random plans with one to \MaxActions{} actions, are included in the initial population. In each generation, all plans are replayed and evaluated in one batch. Plans that flip the model enter an archive to preserve early successes. The top \ElitePercent\% of the population survives, and the rest is replenished through uniform crossover, value jittering, and mutations that add, delete, or swap an action. Offspring are snapped back to the grids, and extra actions beyond \MaxActions{} are discarded randomly rather than by cost, avoiding drift toward cheap plans that fail. Search terminates after \MaxGenerations{} generations or \SearchPatience{} generations without improvement.
 
 \subsection{\CACR{}: Search over an Ensemble of Plausible Worlds}
 \label{sec:cacr}
-\CAC{} trusts one \SCM{}. If its graph misses an edge, or an equation is poorly fitted, a plan can fail in the world even though \CAC{} found it valid. \CACR{} replaces the single \SCM{} with a \emph{search ensemble} of $M$ plausible \SCM{}s built from the data the decision maker already has:
+\CAC{} relies on a single \SCM{}. When its graph omits an edge or an equation fits poorly, a plan may fail in practice even though \CAC{} deemed it valid. \CACR{} replaces that single \SCM{} with a \emph{search ensemble} of $M$ plausible \SCM{}s built from the data already available to the decision maker:
 \begin{enumerate}
-\item each member is fitted on a bootstrap resample of the training rows, which represents uncertainty in the equations~\cite{efron1979bootstrap};
-\item each member's graph is the expert graph plus the missing edges that a partial-dependence test supports on \emph{its own} bootstrap sample. A candidate edge $a \to b$ must respect the expert's topological order and may not point into an immutable root such as age. It is kept when adding $a$ to a linear regression of $b$ on its expert parents gives an $F$-test $p < 10^{-3}$ and an $R^2$ gain of at least $0.005$. Edges with strong support appear in most members, borderline edges in a few. This represents uncertainty in the graph.
+\item each member is fitted on a bootstrap resample of the training rows, capturing uncertainty in the equations~\cite{efron1979bootstrap};
+\item each member's graph combines the expert graph with missing edges supported by a partial-dependence test on \emph{its own} bootstrap sample. A candidate edge $a \to b$ must follow the expert's topological ordering and cannot point into a fixed root such as age. The edge is retained when adding $a$ to a linear regression of $b$ on its expert parents yields an $F$-test $p < 10^{-3}$ and an $R^2$ improvement of at least $0.005$. Strongly supported edges appear in most graphs, whereas borderline edges appear in only a few, capturing structural uncertainty in the graph.
 \end{enumerate}
-A plan is accepted only if the black box approves its replayed record in at least $\lceil (1-\delta)M \rceil$ members, and the validity term of~\eqref{eq:objective} uses the $\lfloor \delta M\rfloor$-th lowest $p_+$ over members instead of a single value. Everything else (cost, grids, budget, search) is unchanged, so differences between \CAC{} and \CACR{} come from the ensemble alone. We use $M=10$ and $\delta=0.1$. As a control, \CACD{} is \CAC{} with one \SCM{} whose graph adds the edges found on the full training data; it separates ``a better graph'' from ``an ensemble''.
+A plan is accepted only when the black box approves its replayed record in at least $\lceil (1-\delta)M \rceil$ members, and the validity term of~\eqref{eq:objective} uses the $\lfloor \delta M\rfloor$-th lowest $p_+$ across members rather than a single value. All other settings (budget, grids, costs, search) stay unchanged, so differences between \CAC{} and \CACR{} come solely from the ensemble. We set $M=10$ and $\delta=0.1$. As a control, \CACD{} runs \CAC{} with a single \SCM{} whose graph includes the edges discovered across the full training data, separating ``a better graph'' from ``an ensemble''.
 
 \subsection{A Certificate for Every Plan}
 \label{sec:certificate}
-The number of search members in which a chosen plan works is biased upward, because the plan was chosen to work in them. We therefore build a second, \emph{audit} ensemble of $M'=20$ members in the same way but from fresh bootstrap draws, and never use it during search. For any plan, from any method, let $K$ be the number of audit members in which the black box approves its replayed record. The certificate is the one-sided Clopper--Pearson bound~\cite{clopper1934binomial}
+The count of search members in which a selected plan succeeds carries an upward bias, since the plan was chosen specifically to succeed in them. We thus construct a second, \emph{audit} ensemble of $M'=20$ members in the same fashion from fresh bootstrap draws, which we never touch during search. For any plan from any method, let $K$ denote the number of audit members in which the black box approves its replayed record. The certificate is the one-sided Clopper--Pearson bound~\cite{clopper1934binomial}
 \begin{equation}
   \mathrm{LB}_\alpha(K, M') = \mathrm{Beta}^{-1}(\alpha;\, K,\, M'-K+1),
   \label{eq:cp}
@@ -332,20 +332,20 @@ Let $Q$ be the distribution of \SCM{}s produced by the ensemble procedure, and l
 \begin{proof}
 Given $a$, the indicators ``$a$ works in member $m$'' are independent Bernoulli($\theta(a)$) variables, so $K \sim \mathrm{Bin}(M', \theta(a))$. The Clopper--Pearson bound has coverage at least $1-\alpha$ for every $\theta$~\cite{clopper1934binomial}. Independence of the audit ensemble from the search keeps the conditional distribution of $K$ binomial.
 \end{proof}
-The second condition is strong: a real world need not look like a bootstrap resample of an estimated \SCM{}. The proposition therefore only says what the certificate means. Whether it is \emph{useful} is an empirical question, and the twin worlds let us check it against a truth the ensemble never saw.
+The second condition is demanding: a real world does not have to resemble a bootstrap resample from an estimated \SCM{}. Consequently, Proposition~\ref{prop:cert} merely defines what the certificate means; whether it is \emph{useful} can only be settled empirically, which the twin worlds let us test against a truth unseen by the ensemble.
 
 %======================================================================
 \section{Experimental Protocol}
 \label{sec:protocol}
-The protocol, endpoints and hypotheses were written down before the runs (two pre-registration documents in the code release; their SHA-256 hashes were logged at the start of each run and are checked again when the paper's numbers are generated).
+The protocol, endpoints, and hypotheses were specified prior to any runs (two pre-registration documents are included in the code release; SHA-256 hashes of both were recorded at the start of every run and are verified again when generating the paper's numbers).
 
 \subsection{Datasets and Classifiers}
-We use four tabular datasets and train an XGBoost classifier~\cite{chen2016xgboost} on each:
+Four tabular datasets are used to train an XGBoost classifier~\cite{chen2016xgboost} in each case:
 \begin{enumerate}
-\item \textbf{Adult Income~\cite{kohavi1996adult, dua2019uci}:} 9 features; income $\le\$50$K is a rejection. Subsampled to 20,000 rows.
-\item \textbf{German Credit~\cite{dua2019uci}:} 15 features; a bad credit risk is a rejection.
-\item \textbf{FICO HELOC~\cite{fico2018heloc}:} 12 credit bureau features; denial of the credit line is a rejection.
-\item \textbf{Pima Diabetes~\cite{smith1988diabetes}:} 8 clinical features; the favorable outcome is a non-diabetic prediction. It is a common recourse benchmark~\cite{pawelczyk2021carla, klaise2021alibi}, but its suggested changes are never medical advice.
+\item \textbf{Adult Income~\cite{kohavi1996adult, dua2019uci}:} 9 attributes; income $\le\$50$K counts as a rejection. Subsampled to 20,000 rows.
+\item \textbf{German Credit~\cite{dua2019uci}:} 15 attributes; bad credit risk is a rejection.
+\item \textbf{FICO HELOC~\cite{fico2018heloc}:} 12 credit bureau attributes; denial of the credit line is a rejection.
+\item \textbf{Pima Diabetes~\cite{smith1988diabetes}:} 8 clinical attributes; the positive outcome is predicting no diabetes. Although a standard recourse benchmark~\cite{pawelczyk2021carla, klaise2021alibi}, its suggested changes must never be taken as medical advice.
 \end{enumerate}
 
 \begin{table*}[t]
@@ -355,33 +355,33 @@ We use four tabular datasets and train an XGBoost classifier~\cite{chen2016xgboo
 \input{paper/generated/access/datasets}
 \end{table*}
 
-The data pipeline avoids three common leaks. Missing values are imputed with training-split medians \emph{after} the split. On Diabetes, fill values that the source copy had already imputed are detected from training rows and labels only, with an exact binomial test against the base rate ($p < 10^{-6}$), and then masked in all rows. Hyperparameters are always searched (50 random draws, 3-fold cross-validation on training rows), default and tuned settings are compared by training cross-validation only, and the test split is scored once at the end. German and Diabetes use a \GermanTestShare\% test split so that more applicants can be explained; Adult and HELOC use 20\%. The applicants are the first test records, in index order, that the classifier rejects, up to \QueryCap{} per dataset (Table~\ref{tab:datasets}). Every method explains the same people.
+The data pipeline avoids three typical leaks. First, missing values are imputed using training-split medians \emph{after} partitioning. On Diabetes, fill values already imputed in the source copy are identified from training rows and labels alone via an exact binomial test against the base rate ($p < 10^{-6}$), then masked across all rows. Hyperparameter tuning is always conducted (50 random draws, 3-fold cross-validation on training observations), comparison between default and tuned settings uses training cross-validation alone, and the test set is evaluated only once at the end. German and Diabetes use a \GermanTestShare\% test split to explain more applicants, while Adult and HELOC use 20\%. The applicants are the first rejected test records, in index order, up to \QueryCap{} per dataset (Table~\ref{tab:datasets}), with every method explaining the same individuals.
 
 \subsection{Methods and Settings}
-\CAC{} uses population \PopulationSize{}, elite share \ElitePercent\%, at most \MaxGenerations{} generations, patience \SearchPatience{}, \GridPoints{} grid points, at most \MaxActions{} actions and margin \TargetMargin{}, on every dataset. All baselines use the same immutable features, action limit and direction rules:
+\CAC{} employs population size \PopulationSize{}, elite proportion \ElitePercent\%, at most \MaxGenerations{} generations, patience \SearchPatience{}, \GridPoints{} grid points, at most \MaxActions{} actions, and margin \TargetMargin{} across every dataset. All baselines apply the same set of immutable features, action limit, and direction constraints:
 \begin{enumerate}
-\item \textbf{Random search:} 1,000 random perturbations inside the feature ranges; the $k$ closest flips are returned.
-\item \textbf{Wachter-style optimization~\cite{wachter2017counterfactual}:} L-BFGS-B with up to 8 restarts and 300 iterations, finite-difference gradients, and a prediction weight that grows until the decision flips.
-\item \textbf{DiCE-random~\cite{mothilal2020dice}:} the \artifact{dice-ml} library with its random-sampling generator.
-\item \textbf{Grid reference:} enumerates actions on the same grids in increasing cost and stops when the cheapest flipping plans are proven on the grid (at most 200,000 evaluations). It scores proposed points, not replayed records.
-\item \textbf{MINT~\cite{karimi2020imperfect}:} the same cost-ordered enumeration, but each candidate action is replayed through the \SCM{} before it is scored, which gives the cheapest causal plan on the grid. It is a strong causal baseline that shares \CAC{}'s \SCM{}.
+\item \textbf{Random search:} 1,000 random perturbations within the feature ranges; the $k$ closest flips are returned.
+\item \textbf{Wachter-style optimization~\cite{wachter2017counterfactual}:} L-BFGS-B with up to 8 restarts and 300 iterations, finite differences for gradient estimation, and an increasing prediction coefficient until the decision changes.
+\item \textbf{DiCE-random~\cite{mothilal2020dice}:} the \artifact{dice-ml} package using its random-sampling generator.
+\item \textbf{Grid reference:} enumerates actions along the same grids in increasing order of cost and stops once the least costly flipping plans are proven on the grid (up to 200,000 evaluations). It scores proposed points rather than replayed records.
+\item \textbf{MINT~\cite{karimi2021recourse}:} identical cost-ordered enumeration, except each candidate action is replayed through the \SCM{} prior to scoring, yielding the cheapest causal plan on the grid. This provides a strong causal baseline sharing \CAC{}'s \SCM{}.
 \end{enumerate}
-Main results use search seed 42; the \CacSeeds{}-seed study reruns every method with seeds 42 and 0--8. Search effort is reported as black-box calls.
+The main results use search seed 42, whereas the \CacSeeds{}-seed study reruns every method with seeds 42 and 0--8. Search effort is reported in terms of black-box calls.
 
 \subsection{Twin Worlds: A Hidden True \SCM{}}
 \label{sec:twin}
-For Adult, German and HELOC we build \TwinWorlds{} twin worlds each (seeds 0--4):
+For Adult, German, and HELOC, we construct \TwinWorlds{} twin worlds each (seeds 0--4):
 \begin{enumerate}
-\item \textbf{Truth graph.} Starting from the expert graph, we add 25\% more feature edges, drawn at random from the twice-as-many candidates that the real training data support most, and remove 10\% of the expert edges at random. Added edges respect the expert order and never point into an immutable root. On average a world adds \TwinAdultAdded{}, \TwinGermanAdded{} and \TwinHelocAdded{} edges and removes \TwinAdultRemoved{}, \TwinGermanRemoved{} and \TwinHelocRemoved{} on Adult, German and HELOC.
-\item \textbf{Truth equations and noise.} The equations of the truth graph are fitted on the real training split. Numeric nodes keep their empirical residuals as the noise distribution, so the noise is not forced to be Gaussian.
-\item \textbf{Data.} Root columns are resampled jointly from real rows; every other column is generated from its equation with fresh noise, and \emph{the noise of every generated row is stored}. Outcomes are drawn from a gradient-boosted classifier fitted on the real rows. We generate as many training rows as the real training split (at most 10,000) and 4,000 test rows.
-\item \textbf{What methods see.} The black box (XGBoost) is trained on the generated training rows. Every method sees only those rows, the black box and the expert graph. \CAC{}, MINT and \CACD{} fit their \SCM{} on the generated training rows; \CACR{} builds its ensembles from them.
-\item \textbf{What judges.} Each plan's actions are replayed through the \emph{true} equations with the applicant's \emph{true} noise. $U_{\mathrm{true}}$ requires the black box to approve that record and the actions to be admissible. We also record whether the applicant's \emph{first} promised plan truly works (what a person following the top suggestion would get), and whether the true record is approved by a \emph{shifted} black box, trained on an independent generated sample with another seed ($U_{\mathrm{shift}}$).
+\item \textbf{Truth graph.} Starting from the expert graph, we add 25\% additional feature edges sampled randomly from twice as many candidate edges most supported by the real training data, and remove 10\% of expert edges at random. Added edges always respect the expert ordering and never point into an immutable root. On average, a world adds \TwinAdultAdded{}, \TwinGermanAdded{}, and \TwinHelocAdded{} edges and removes \TwinAdultRemoved{}, \TwinGermanRemoved{}, and \TwinHelocRemoved{} edges on Adult, German, and HELOC, respectively.
+\item \textbf{Truth equations and noise.} Equations for the truth graph are estimated on the real training split. Numeric variables retain their empirical residual distribution as noise, so noise is not constrained to be Gaussian.
+\item \textbf{Data.} Root columns are sampled jointly from real rows; all remaining columns are generated from their structural equations with fresh noise, and \emph{the noise of every generated row is stored}. Outcomes are drawn from a gradient-boosted classifier trained on the real rows. We create as many training rows as the real training split (at most 10,000) along with 4,000 test rows.
+\item \textbf{What methods see.} The black box (XGBoost) is trained on the generated training rows. Methods see only those rows, the black box, and the expert graph. \CAC{}, MINT, and \CACD{} learn their \SCM{} from the generated training rows, whereas \CACR{} constructs its ensembles from them.
+\item \textbf{What judges.} Each plan's actions are re-run through the \emph{true} equations using the applicant's \emph{true} noise. $U_{\mathrm{true}}$ requires the black box to approve that record and the actions to be admissible. We also record whether the applicant's \emph{first} promised plan truly works (what someone following the top recommendation would obtain), and whether the true record is approved by a \emph{shifted} black box trained on an independent generated sample with a different seed ($U_{\mathrm{shift}}$).
 \end{enumerate}
-The black boxes reach test AUC between \TwinAucMin{} and \TwinAucMax{}. In each world we explain the first 60 rejected generated test applicants, \TwinApplicants{} per method in total. Worlds with seeds 900 and above were used to develop the code and are not reported.
+The black boxes achieve test AUCs between \TwinAucMin{} and \TwinAucMax{}. For each world, we explain the first 60 rejected generated test applicants, \TwinApplicants{} per method in total. Worlds with seeds 900 and above were used during code development and are excluded from reporting.
 
 \subsection{Statistics}
-On the real data, the primary test compares \CAC{} with each baseline at seed 42 with exact two-sided McNemar tests on paired applicants~\cite{mcnemar1947note}, Holm-corrected within each dataset~\cite{holm1979simple} ($\alpha=0.05$). Across seeds we report the mean paired usability gap with a 95\% applicant-cluster bootstrap interval (10,000 resamples). In the twin worlds, \CACR{} is compared with every other method on $U_{\mathrm{true}}$ and on the first-plan outcome in the same way, pooling the applicants of the five worlds of each dataset.
+On the actual data, the primary test compares \CAC{} against each baseline at seed 42 using exact two-sided McNemar tests on paired applicants~\cite{mcnemar1947note}, Holm-corrected within each dataset~\cite{holm1979simple} ($\alpha=0.05$). Across seeds, we report the average paired usability difference with a 95\% bootstrap interval from applicant-cluster sampling (10,000 resamples). In the twin worlds, \CACR{} is compared against every other method on $U_{\mathrm{true}}$ and on first-plan outcomes in the same way, pooling applicants across each dataset's five worlds.
 
 %======================================================================
 \section{Results}
@@ -395,7 +395,7 @@ On the real data, the primary test compares \CAC{} with each baseline at seed 42
 \input{paper/generated/access/headline}
 \end{table*}
 
-Table~\ref{tab:headline} gives the four checks for all \TotalApplicants{} applicants at seed 42, and Fig.~\ref{fig:results}(a) plots HELOC. On Adult, German and Diabetes, most methods serve almost everyone. HELOC is different, and the four checks show why a single validity rate is misleading there. Only \HelocWachterValidity\% of applicants get a Wachter proposal that is approved as proposed; after replay \HelocWachterCausalValidity\% stay approved, and because many of its plans also break the action rules, only \HelocWachterUsable\% get a usable plan. Replay can also work the other way. Most of Random's proposals are rejected as proposed ($V=\HelocRandomValidity\%$), but once their consequences are played out \HelocRandomCausalValidity\% are approved; the person is rescued by side effects the method never modeled, and \HelocRandomUsable\% end up with a usable plan. DiCE-random serves \HelocDiceUsable\% and the grid reference \HelocOracleUsable\%. The two causal methods, MINT and \CAC{}, serve \HelocMintUsable\% and \HelocCacUsable\% under the shared \SCM{}. In line with Proposition~\ref{prop:gap}, point-based proposals and their replayed records rarely agree on HELOC: state fidelity $F$ is \HelocWachterStateFidelity\% for Wachter and \HelocDiceStateFidelity\% for DiCE-random.
+Table~\ref{tab:headline} reports the four checks across all \TotalApplicants{} applicants at seed 42, while Fig.~\ref{fig:results}(a) plots HELOC. On Adult, German, and Diabetes, most methods serve nearly everyone. HELOC behaves differently, and the four checks show why a single validity rate is inadequate there. Only \HelocWachterValidity\% of applicants receive a Wachter proposal that is approved as proposed; \HelocWachterCausalValidity\% stay approved after replay, and since many plans violate the action constraints, only \HelocWachterUsable\% end up with a usable plan. Replay can also work in reverse. Most Random proposals fail approval as proposed ($V=\HelocRandomValidity\%$), yet once their consequences are played out, \HelocRandomCausalValidity\% pass; the individual is rescued by side effects the method never modeled, and \HelocRandomUsable\% finish with a usable plan. DiCE-random serves \HelocDiceUsable\% and the grid reference serves \HelocOracleUsable\%. The two causal methods, MINT and \CAC{}, cover \HelocMintUsable\% and \HelocCacUsable\% under the shared \SCM{}. Consistent with Proposition~\ref{prop:gap}, point-based proposals and their replayed records rarely match on HELOC: state fidelity $F$ is \HelocWachterStateFidelity\% for Wachter and \HelocDiceStateFidelity\% for DiCE-random.
 
 \begin{figure*}[t]
 \centering
@@ -404,7 +404,7 @@ Table~\ref{tab:headline} gives the four checks for all \TotalApplicants{} applic
 \label{fig:results}
 \end{figure*}
 
-\textbf{Effort and search cost.} \CAC{}'s cheapest usable plan costs \AdultCacCost{} on Adult, \GermanCacCost{} on German, \HelocCacCost{} on HELOC and \DiabetesCacCost{} on Diabetes. \CAC{} is not the cheapest method: MINT, which enumerates causal actions in order of cost, finds cheaper plans (\HelocMintCost{} on HELOC), and part of \CAC{}'s extra cost comes from the plausibility term, which moves plans toward typical approved records. Search effort differs much more: Wachter needs \HelocWachterQueries{} model calls per applicant on HELOC, \CAC{} \HelocCacQueries{}.
+\textbf{Effort and search cost.} \CAC{}'s least costly usable plan reaches \AdultCacCost{} on Adult, \GermanCacCost{} on German, \HelocCacCost{} on HELOC, and \DiabetesCacCost{} on Diabetes. \CAC{} is not the cheapest algorithm: MINT, which enumerates causal actions in ascending cost order, produces lower-cost plans (\HelocMintCost{} on HELOC), and part of \CAC{}'s higher cost stems from the plausibility term pulling plans toward typical approved records. Search effort varies far more: Wachter requires \HelocWachterQueries{} model queries per applicant on HELOC, compared with \HelocCacQueries{} for \CAC{}.
 
 \subsection{Ten Search Seeds and Paired Tests}
 \begin{table*}[t]
@@ -421,17 +421,17 @@ Table~\ref{tab:headline} gives the four checks for all \TotalApplicants{} applic
 \input{paper/generated/access/statistics}
 \end{table*}
 
-Table~\ref{tab:seeds} repeats every method over \CacSeeds{} seeds. All \SeedRuns{} dataset--method--seed runs completed, with \SeedFailures{} applicant-level crashes, so no run is missing or partly failed. \CAC{} serves every applicant in all of its runs (lowest run \CacSeedMin\%), and so does MINT, which shares its \SCM{}. The point-based methods vary little across seeds, but stay far below on HELOC: DiCE-random averages \HelocDiceSeedMean\% there. Table~\ref{tab:statistics} gives the paired tests; \SignificantPairs{} of the \TestedPairs{} comparisons are significant after Holm correction. On HELOC, \CAC{} serves more applicants than every point-based method (Holm $p=\HelocWachterHolm$ against Wachter, $\HelocDiceHolm$ against DiCE-random, $\HelocRandomHolm$ against Random and $\HelocOracleHolm$ against the grid reference). It also beats Wachter on German ($p=\GermanWachterHolm$) and the grid reference on Adult ($p=\AdultOracleHolm$). \CAC{} and MINT are never distinguishable on real data: both are judged by the \SCM{} they searched with. Section~\ref{sec:twin} removes exactly this tie.
+Table~\ref{tab:seeds} evaluates every method across \CacSeeds{} seeds. All \SeedRuns{} dataset--method--seed runs completed with \SeedFailures{} applicant-level crashes, leaving no missing or partial runs. \CAC{} serves every applicant across all its runs (lowest run \CacSeedMin\%), as does MINT, which uses the same \SCM{}. Point-based methods vary little across seeds yet stay much lower on HELOC, where DiCE-random averages \HelocDiceSeedMean\%. Paired tests appear in Table~\ref{tab:statistics}; \SignificantPairs{} of the \TestedPairs{} comparisons are significant after Holm correction. On HELOC, \CAC{} serves more applicants than every point-based baseline (Holm $p=\HelocWachterHolm$ against Wachter, $\HelocDiceHolm$ against DiCE-random, $\HelocRandomHolm$ against Random, and $\HelocOracleHolm$ against the grid reference). It also outperforms Wachter on German ($p=\GermanWachterHolm$) and the grid reference on Adult ($p=\AdultOracleHolm$). \CAC{} and MINT cannot be separated on real data because both are judged by the same \SCM{} they searched with. Section~\ref{sec:twin} breaks exactly this tie.
 
 \subsection{Ablation}
 \begin{table}[t]
-\caption{Ablation of the \CAC{} objective at seed 42. ``No prop.'' scores plans without causal propagation; ``No cost term'' sets $\lambda_c=0$. Ratio: cost without the cost term over the full cost.}
+\caption{Ablation of the \CAC{} objective at seed 42. ``No prop.'' scores plans without causal propagation; ``no cost'' sets $\lambda_c=0$; ``no plaus.'' sets $\lambda_p=0$. Ratio: cost with no cost term over the full cost.}
 \label{tab:ablation}
 \centering\footnotesize\setlength{\tabcolsep}{3pt}
 \input{paper/generated/access/ablation}
 \end{table}
 
-Table~\ref{tab:ablation} removes parts of the objective. Scoring plans without causal propagation lowers usability to \AdultNoPropUsable\% on Adult and \HelocNoPropUsable\% on HELOC: replay matters where the changed features have strong downstream effects. Removing the cost term makes plans more expensive on every dataset (on Adult, \AdultCacCost{} rises to \AdultNoCostCost{}). Removing the plausibility term makes plans cheaper (\AdultNoPlausCost{} on Adult, \HelocNoPlausCost{} on HELOC) without losing usability under the shared \SCM{}; this term is the main source of \CAC{}'s extra cost, and it is the price of plans that land near records the data have seen.
+Table~\ref{tab:ablation} examines ablations removing parts of the objective. Without causal propagation when scoring plans, usability drops to \AdultNoPropUsable\% on Adult and \HelocNoPropUsable\% on HELOC, showing that replay matters whenever altered features carry strong downstream effects. Removing the cost term raises plan cost across every dataset (on Adult, \AdultCacCost{} increases to \AdultNoCostCost{}). Removing the plausibility term lowers cost (\AdultNoPlausCost{} on Adult, \HelocNoPlausCost{} on HELOC) without losing usability under the shared \SCM{}; this term accounts for most of \CAC{}'s extra cost, reflecting the price of keeping plans near records observed in the data.
 
 \subsection{Ground Truth: Twin Worlds}
 \begin{table*}[t]
@@ -448,13 +448,13 @@ Table~\ref{tab:ablation} removes parts of the objective. Scoring plans without c
 \label{fig:twin}
 \end{figure*}
 
-Table~\ref{tab:twin} and Fig.~\ref{fig:twin}(a) show what happens when the judge is a truth that no method saw.
+Table~\ref{tab:twin} and Fig.~\ref{fig:twin}(a) demonstrate how methods perform when the judge is a hidden truth unseen by any method.
 \begin{itemize}
-\item \textbf{Self-scoring overstates causal methods.} Under its own \SCM{}, MINT serves \TwinHelocMintUown\% of HELOC applicants and \TwinAdultMintUown\% of Adult applicants; under the truth, \TwinHelocMintUtrue\% and \TwinAdultMintUtrue\%. MINT returns the cheapest plan that just clears the threshold in the estimated \SCM{}, so a small error in the estimate is enough to undo it. \CAC{} keeps more because of its margin and plausibility terms (\TwinHelocCacUtrue\% on HELOC), but it also loses applicants, most on Adult (\TwinAdultCacUtrue\%).
-\item \textbf{A better graph alone does not fix it.} One \SCM{} with the discovered edges recovers most of the edges that the truth added (\TwinEdgesFoundTrue{} of \TwinEdgesAdded{} over all worlds), yet \CACD{} does about as well as \CAC{} and no better: \TwinAdultCacdUtrue\%, \TwinGermanCacdUtrue\% and \TwinHelocCacdUtrue\%. The remaining errors are in the fitted equations and in the abducted noise, not only in the graph.
-\item \textbf{The ensemble does.} \CACR{} reaches \TwinAdultCacrUtrue\%, \TwinGermanCacrUtrue\% and \TwinHelocCacrUtrue\% true usability, and the first plan it promises truly works for \TwinAdultCacrFirstworks\%, \TwinGermanCacrFirstworks\% and \TwinHelocCacrFirstworks\% of applicants, against \TwinAdultCacFirstworks\%, \TwinGermanCacFirstworks\% and \TwinHelocCacFirstworks\% for \CAC{}. Its plans also survive a retrained black box more often ($U_{\mathrm{shift}}$ \TwinHelocCacrUshift\% on HELOC against \TwinHelocCacUshift\% for \CAC{} and \TwinHelocMintUshift\% for MINT). The price is effort: \CACR{}'s first plan costs \TwinHelocCacrCost{} on HELOC against \TwinHelocCacCost{} for \CAC{}.
+\item \textbf{Self-scoring overstates causal methods.} Under its own \SCM{}, MINT serves \TwinHelocMintUown\% of HELOC applicants and \TwinAdultMintUown\% of Adult applicants; under the truth, \TwinHelocMintUtrue\% and \TwinAdultMintUtrue\%. Since MINT finds the least costly plan that just clears the threshold in the estimated \SCM{}, even a slight error in the estimate is enough to undo it. \CAC{} retains more applicants due to its margin and plausibility terms (\TwinHelocCacUtrue\% on HELOC), yet still loses some, primarily on Adult (\TwinAdultCacUtrue\%).
+\item \textbf{A better graph alone does not fix it.} A single \SCM{} using the discovered edges recovers most edges added by the truth (\TwinEdgesFoundTrue{} out of \TwinEdgesAdded{} across all worlds), yet \CACD{} performs no better than \CAC{}: \TwinAdultCacdUtrue\%, \TwinGermanCacdUtrue\%, and \TwinHelocCacdUtrue\%. The remaining errors sit in the fitted equations and abducted noise, not solely in the graph.
+\item \textbf{The ensemble does.} \CACR{} achieves \TwinAdultCacrUtrue\%, \TwinGermanCacrUtrue\%, and \TwinHelocCacrUtrue\% true usability, and the first plan it promises really works for \TwinAdultCacrFirstworks\%, \TwinGermanCacrFirstworks\%, and \TwinHelocCacrFirstworks\% of applicants compared with \TwinAdultCacFirstworks\%, \TwinGermanCacFirstworks\%, and \TwinHelocCacFirstworks\% for \CAC{}. Its plans also survive a retrained black box more frequently ($U_{\mathrm{shift}}$ \TwinHelocCacrUshift\% on HELOC versus \TwinHelocCacUshift\% for \CAC{} and \TwinHelocMintUshift\% for MINT). The price is effort: \CACR{}'s first plan costs \TwinHelocCacrCost{} on HELOC versus \TwinHelocCacCost{} for \CAC{}.
 \end{itemize}
-Point-based methods behave as on real data. On HELOC their promised rate is above their true usability, and Wachter serves only \TwinHelocWachterUtrue\%. On Adult, however, Random and DiCE-random serve every applicant under the truth (\TwinAdultRandomUtrue\% and \TwinAdultDiceUtrue\%). Their plans are short and mostly change features such as capital gain, whose downstream equations the truth left alone: only \TwinAdultRandomTouch\% of Random plans and \TwinAdultDiceTouch\% of DiCE plans act on the parent of an edge that the truth added, against \TwinAdultCacTouch\% for \CAC{}. Where acting on a feature with no descendants is enough, ignoring the causal graph is safe, and the twin worlds confirm that.
+Point-based approaches behave much as on real data. On HELOC, their promised rate exceeds their true usability, with Wachter serving merely \TwinHelocWachterUtrue\%. On Adult, by contrast, Random and DiCE-random serve every applicant under the truth (\TwinAdultRandomUtrue\% and \TwinAdultDiceUtrue\%, respectively). Their plans are short and mostly modify features such as capital gain whose downstream equations the truth left untouched: only \TwinAdultRandomTouch\% of Random plans and \TwinAdultDiceTouch\% of DiCE plans act on the parent of an edge introduced by the truth, compared with \TwinAdultCacTouch\% for \CAC{}. Whenever acting on features without descendants is enough, ignoring the causal graph is safe, as the twin worlds confirm.
 
 \begin{table}[t]
 \caption{Twin worlds: paired tests of \CACR{} against each method, pooled over the five worlds of each dataset. $b/c$: applicants truly served only by \CACR{} / only by the other method. Gaps in percentage points (\CACR{} minus the other method); Holm-corrected exact McNemar $p$ for $U_{\mathrm{true}}$ and for the first promised plan.}
@@ -463,7 +463,7 @@ Point-based methods behave as on real data. On HELOC their promised rate is abov
 \input{paper/generated/access/twintests}
 \end{table}
 
-Table~\ref{tab:twintests} gives the paired tests. On HELOC, \CACR{} serves significantly more applicants than every other method, including \CAC{} (Holm $p=\TwinHelocCacHolm$) and \CACD{} ($p=\TwinHelocCacdHolm$). On Adult it beats the three causal alternatives (Holm $p=\TwinAdultCacHolm$ against \CAC{}) and is level with the point-based methods on $U_{\mathrm{true}}$; for the \emph{first} plan, Random and DiCE-random are significantly better than \CACR{} on Adult (Holm $p=\TwinAdultRandomFirstHolm$ and $\TwinAdultDiceFirstHolm$). On German most methods are close to the ceiling; \CACR{} is significantly ahead of Wachter on $U_{\mathrm{true}}$ ($p=\TwinGermanWachterHolm$) and of every other method on the first plan.
+Pairwise comparisons are reported in Table~\ref{tab:twintests}. On HELOC, \CACR{} serves significantly more applicants than every other method, including \CAC{} (Holm $p=\TwinHelocCacHolm$) and \CACD{} ($p=\TwinHelocCacdHolm$). On Adult, \CACR{} significantly outperforms the three causal alternatives (Holm $p=\TwinAdultCacHolm$ against \CAC{}) and matches the point-based methods on $U_{\mathrm{true}}$; for the \emph{first} plan, Random and DiCE-random are significantly better than \CACR{} on Adult (Holm $p=\TwinAdultRandomFirstHolm$ and $\TwinAdultDiceFirstHolm$). On German, most algorithms approach the ceiling, while \CACR{} stays significantly ahead of Wachter on $U_{\mathrm{true}}$ ($p=\TwinGermanWachterHolm$) and ahead of every other method on the first plan.
 
 \subsection{Is the Certificate Calibrated?}
 \begin{table}[t]
@@ -480,7 +480,7 @@ Table~\ref{tab:twintests} gives the paired tests. On HELOC, \CACR{} serves signi
 \input{paper/generated/access/certificate}
 \end{table*}
 
-The certificate is computed for every plan of every method, so it can be read as an audit tool as well as part of \CACR{}. Table~\ref{tab:calibration} and Fig.~\ref{fig:twin}(b) show that the share of audit members in which a plan works tracks how often it truly works, and that the Clopper--Pearson bound stays below the true rate in every bin. The raw share is a little optimistic in the middle range (plans that work in 50--80\% of members truly work \CalMidTrue\% of the time at a mean agreement of \CalMidAgree\%), which is why we report the bound and not the raw share. Over \CertAllPlans{} promised plans, agreement predicts true success with AUC \CertAllAucCert{}, against \CertAllAucSingle{} for single-\SCM{} replay, and with a lower Brier score (\CertAllBrierCert{} against \CertAllBrierSingle{}, Table~\ref{tab:certificate}). The \CertAllFullPlans{} plans that work in all 20 audit members truly work \CertAllFullRate\% of the time, above their bound of \CertAllFullBound\%.
+The certificate is calculated for every plan of every method, so it may serve as an audit tool as well as a component of \CACR{}. As seen from Table~\ref{tab:calibration} and Fig.~\ref{fig:twin}(b), the proportion of audit members in which a plan succeeds tracks its real success rate, and the Clopper--Pearson bound stays below the true rate in each bin. The raw fraction is slightly optimistic in the middle range (plans succeeding in 50--80\% of members truly work \CalMidTrue\% of the time at a mean agreement of \CalMidAgree\%), which is why we report the bound rather than the raw share. Among \CertAllPlans{} promised plans, agreement predicts true success with an AUC of \CertAllAucCert{} against \CertAllAucSingle{} for single-\SCM{} replay, as well as a smaller Brier score of \CertAllBrierCert{} compared to \CertAllBrierSingle{} (Table~\ref{tab:certificate}). Of the \CertAllFullPlans{} plans succeeding in all 20 audit members, the true success rate reaches \CertAllFullRate\%, exceeding their mean bound of \CertAllFullBound\%.
 
 \subsection{Sensitivity Checks on Real Data}
 \begin{table}[t]
@@ -504,7 +504,7 @@ The certificate is computed for every plan of every method, so it can be read as
 \input{paper/generated/access/scm}
 \end{table}
 
-Three further checks agree with the twin worlds. First, when the real-data plans are replayed through equations refitted on a disjoint half of the training rows (Table~\ref{tab:refit}), \CAC{} keeps applicant-level usability at \AdultRefitUsable\% on Adult and \HelocRefitUsable\% on HELOC, while MINT falls to \AdultMintRefitUsable\% and \HelocMintRefitUsable\%; only \HelocMintRefitSurvival\% of MINT's individual HELOC plans survive, against \HelocRefitSurvival\% for \CAC{}. The cheapest plan that just works in one estimate is the most fragile, the same pattern the twin worlds show with a real truth. Second, in two small synthetic worlds with closed-form equations (Table~\ref{tab:known}), \CAC{} and MINT both keep \SynthReachCacTrueUsable\% true usability in Reach. In Block, at least \BlockUnreachable{} of the \BlockApplicants{} applicants cannot be served by any allowed action (a bound that ignores the action budget); \CAC{} and MINT serve \SynthBlockCacTrueUsable\% and \SynthBlockMintTrueUsable\%, and the share they promise under their own \SCM{} is almost exactly the share that truly works (Table~\ref{tab:known}). Third, Table~\ref{tab:scm} shows that many expert edges on German and HELOC have no observational support for their direction: the expert graphs are assumptions, which is why we test what happens when they are wrong.
+Three additional checks confirm the twin-world findings. In the first check, when re-running the actual data plans using equations refitted on a separate half of the training records (Table~\ref{tab:refit}), \CAC{} preserves applicant-level usability at \AdultRefitUsable\% for Adult and \HelocRefitUsable\% for HELOC, while MINT decreases to \AdultMintRefitUsable\% and \HelocMintRefitUsable\%, respectively, with only \HelocMintRefitSurvival\% of MINT's individual HELOC plans making it through compared to \HelocRefitSurvival\% for \CAC{}. On HELOC, the least expensive plan that barely works in one estimate is the most fragile, matching the pattern observed in the twin worlds against a real truth. Adult is an exception at the level of single plans: more of MINT's plans survive refitting than \CAC{}'s (\AdultMintRefitSurvival\% against \AdultRefitSurvival\%), although \CAC{} still serves more applicants. Second, across two small synthetic worlds with closed-form equations (Table~\ref{tab:known}), \CAC{} and MINT each maintain \SynthReachCacTrueUsable\% true usability in Reach. In Block, however, at least \BlockUnreachable{} out of the \BlockApplicants{} applicants cannot be served by any allowed action (a bound ignoring the action budget); \CAC{} and MINT serve \SynthBlockCacTrueUsable\% and \SynthBlockMintTrueUsable\%, respectively, and the share they promise under their own \SCM{} nearly matches the share that truly works (Table~\ref{tab:known}). Lastly, Table~\ref{tab:scm} shows that many expert edges on German and HELOC lack observational support for their direction: expert graphs remain assumptions, which motivates testing what occurs when they are wrong.
 
 
 \subsection{Certificates on Real Data (Exploratory)}
@@ -515,7 +515,7 @@ Three further checks agree with the twin worlds. First, when the real-data plans
 \input{paper/generated/access/realcert}
 \end{table}
 
-On real data there is no truth to check against, but the certificate can still be computed. Table~\ref{tab:realcert} gives it for the seed-42 plans of every method, using an audit ensemble fitted on the real training rows. On HELOC, \CAC{} and MINT both serve every applicant under their \SCM{}, but the certificate separates them: \RealHelocCacCertFull\% of applicants get a \CAC{} plan that works in all 20 audit members, against \RealHelocMintCertFull\% for MINT. \CACR{}, run on the same real applicants, raises this to \RealHelocCacrCertFull\%. This matches the refit audit and the twin worlds: the certificate flags the plans that a single estimated \SCM{} cannot be trusted with. The certificate does not favor causal methods by design. On Adult, \RealAdultDiceCertFull\% of applicants get a fully certified DiCE-random plan, against \RealAdultCacCertFull\% for \CAC{}, which agrees with the Adult twin worlds, where plans that act on features without descendants were the safest.
+Even on real data with no hidden truth to compare against, one can still compute the certificate. Table~\ref{tab:realcert} shows the certificates of seed-42 plans for each algorithm, using an audit ensemble learned on real training samples. In the case of HELOC, both MINT and \CAC{} satisfy every applicant under the shared \SCM{}, yet the certificate distinguishes between them: \RealHelocCacCertFull\% of applicants have a \CAC{} plan satisfying all 20 audit members, while the share for MINT is only \RealHelocMintCertFull\%; running \CACR{} on those real applicants boosts that share to \RealHelocCacrCertFull\%. Consistent with the refit audit and twin worlds, the certificate flags plans that cannot be trusted under a single estimated \SCM{}. Importantly, the certificate is impartial toward causal algorithms by construction. For Adult, \RealAdultDiceCertFull\% of applicants obtain a fully certified DiCE-random plan while \RealAdultCacCertFull\% obtain a \CAC{} plan, matching the Adult twin worlds where acting on features without descendants was safest.
 
 \subsection{Pre-Registered Hypotheses}
 \begin{table}[t]
@@ -525,43 +525,43 @@ On real data there is no truth to check against, but the certificate can still b
 \input{paper/generated/access/hypotheses}
 \end{table}
 
-Table~\ref{tab:hypotheses} lists the seven hypotheses we registered before the runs; \HypothesesHeld{} of them held. Two failed, and both failures are informative. H1 failed because MINT ties \CAC{} on HELOC: both serve every applicant when they are judged by the \SCM{} they searched with, which is the circularity that the twin worlds were built to remove (there, \CACR{} beats MINT by a wide margin). H2 failed because replay does not only hurt point-based plans: for Random on HELOC, usability ($U=\HelocRandomUsable\%$) is above proposal validity ($V=\HelocRandomValidity\%$), since side effects rescue many proposals that the model rejects as proposed.
+The seven hypotheses set before the runs are listed in Table~\ref{tab:hypotheses}. Five of them held, while the remaining two failed, and both failures carry valuable lessons. H1 did not pass since MINT matches \CAC{} on HELOC: both serve every applicant under the \SCM{} they searched with, showing the very circularity that the twin worlds were built to remove (in which \CACR{} decisively defeats MINT). H2 did not pass since replay does not only hurt point-based policies: HELOC shows that Random's usability ($U=\HelocRandomUsable\%$) is higher than its proposal validity ($V=\HelocRandomValidity\%$), as side effects rescue many proposals that the model rejects as proposed.
 
 \subsection{Verification}
-Every number in this paper is generated from saved artifacts by one script, which also checks them: all methods are scored on the same applicants; every headline field is recomputed from proposal-level records; all seed runs are complete and every applicant stays in the denominator; seed-42 outcomes in the seed study equal the main study; model selection never used the test split; both pre-registration documents are unchanged since their runs started; and the test suite passes (\TestsPassed{} tests, \TestsSkipped{} skipped).
+Every number reported in this paper is generated from saved artifacts by a single script that also verifies consistency: all methods are evaluated on the identical applicant pool; every headline field is recomputed from proposal-level records; all seed runs are complete with every applicant retained in the denominator; seed-42 outcomes in the seed study match the main study; model selection never touched the test split; both pre-registration documents remain unaltered since the runs began; and the test suite passes (\TestsPassed{} tests, \TestsSkipped{} skipped).
 
 %======================================================================
 \section{Discussion}
 \label{sec:discussion}
 
 \subsection{What the Results Mean}
-Two different failures sit behind the numbers. The first is the familiar one: a point in feature space is not an action in the world. On HELOC, several features are computed from others: opening accounts changes the average account age, the number of accounts changes the share with a balance, and both feed the external risk score. A point-based optimizer moves features one by one and stops just past the boundary, so when replay recomputes the descendants the record often slips back (Proposition~\ref{prop:gap}). The same mechanism can also push a rejected proposal over the line, as for Random on HELOC; that is luck, not a plan, and it is one more reason to score the record the action produces rather than the point it proposes. Where the changed features have few descendants, as in most plans on Adult, German and Diabetes, ignoring the graph costs little.
+Two distinct processes drive these figures. The first is the well-known gap: a point in feature space is not an action in reality. On HELOC, dependencies link several attributes: opening accounts shifts mean account age, total account count affects the fraction carrying a balance, and both influence the external risk score. In point-based optimization, features change one at a time until just past the boundary, so when replay updates descendants, the record frequently slips back (Proposition~\ref{prop:gap}). This same process can push a rejected proposal over the boundary, as seen with Random on HELOC; that is simply luck rather than a plan, and shows why we score the resulting record rather than the proposed point. When modified features have few descendants, as in most plans on Adult, German, and Diabetes, the cost of ignoring the causal graph is low.
 
-The second failure is new to this study and affects causal methods: an \SCM{} that is used both to find a plan and to grade it will grade the plan well. The twin worlds show how much of that grade is real. A method that returns the cheapest plan that just works in its estimated \SCM{} is the most exposed, because it sits exactly on the edge of the estimate. \CACR{} gives up some effort to stay away from that edge in many plausible models at once, and its certificate tells the user how far away it is.
+The second failure affects causal methods and is rarely measured in recourse evaluations, even though uncertainty in the causal model has been studied before~\cite{karimi2020imperfect}: an \SCM{} used both to identify a plan and to grade it will grade that plan favorably. The twin worlds show how much of that grade is genuine. Any method returning the cheapest plan that barely clears the boundary in its estimated \SCM{} is most exposed, sitting right on the edge of the estimate. \CACR{} trades some effort to stay away from that edge across many plausible models simultaneously, while its certificate informs the user how far away the plan sits.
 
 \subsection{Limitations}
 \label{sec:limitations}
 \begin{enumerate}
-\item \textbf{Twin worlds are not the real world.} The truth is a perturbation of the expert graph fitted to real data. Errors of other kinds (hidden confounders, wrong edge directions, non-additive noise) are not tested, and the ensemble shares the expert's ordering of variables. The certificate's guarantee holds only when the world resembles the ensemble (Proposition~\ref{prop:cert}).
-\item \textbf{Effort.} \CACR{} costs about $M$ times more \SCM{} replays and black-box calls than \CAC{} and its plans are somewhat more expensive.
-\item \textbf{Costs and rules are hand-made.} $C(x,a)$ measures normalized feature distance, not the money, time or stress of real changes. No users were asked.
-\item \textbf{Diabetes is not medical advice.} Glucose, insulin, blood pressure and BMI are signs of body processes, not choices; Diabetes is kept only as a benchmark and is excluded from the twin study.
-\item \textbf{Implementations.} Our baselines are specific implementations; other optimizers or penalty settings could change their numbers.
+\item \textbf{Twin worlds are not the real world.} The truth is a perturbation of the expert graph fitted to real data. Other kinds of error (hidden confounders, incorrect edge directions, non-additive noise) are not evaluated, and the ensemble shares the expert's variable ordering. The certificate is valid only under conditions where the world resembles the ensemble (Proposition~\ref{prop:cert}).
+\item \textbf{Effort.} The number of \SCM{} replay operations and black-box queries for \CACR{} is around $M$ times that of \CAC{}, and \CACR{} plans are slightly more expensive.
+\item \textbf{Costs and rules are hand-made.} $C(x,a)$ reflects normalized feature distance rather than the financial cost, time, or stress of real-world changes. No human subjects were asked.
+\item \textbf{Diabetes is not medical advice.} Glucose levels, insulin levels, blood pressure, and body mass index are indicators of physiological mechanisms rather than choices; Diabetes is kept solely as a benchmark and excluded from the twin study.
+\item \textbf{Implementations.} Our baselines are concrete implementations; alternative optimization techniques or penalties could change their values.
 \end{enumerate}
 
 \subsection{Threats to Validity}
-Tree models give flat loss surfaces, which hurts gradient-based methods such as Wachter. The twin worlds reuse the real training rows to fit the truth, so the generated data are realistic but not independent of the real data. The applicants are the first rejected test records in index order, which is reproducible but not random. All protocol choices were fixed in advance, and the development worlds are disjoint from the reported ones.
+Tree-based classifiers produce flat loss surfaces, hampering gradient approaches like Wachter. The twin worlds use real training rows to fit the truth, generating realistic yet non-independent data samples. The applicants consist of the first rejected test records in index order, making selection reproducible rather than random. All protocol settings were fixed prior to evaluation, and development worlds do not overlap with the reported ones.
 
 %======================================================================
 \section{Conclusion}
 \label{sec:conclusion}
-Proposal validity is a poor measure of whether recourse helps, and self-graded causal validity is not much better. On four real datasets, scoring the same plan after causal replay leaves point-based methods serving at most \HelocRandomUsable\% of HELOC applicants, while \CAC{} serves every applicant in all \CacSeeds{} seed runs. In twin worlds with a hidden true \SCM{}, causal methods that trust one estimated \SCM{} also lose applicants. \CACR{}, which asks a plan to work across an ensemble of plausible \SCM{}s, serves at least \TwinAdultCacrUtrue\% of applicants under the truth on every dataset, beats every causal alternative where the causal model matters, and gives each plan a certificate whose bound held against the truth. Where acting on features with no descendants is enough, as on Adult, simple point-based search does as well. Recourse methods should be judged on the same plan, against a causal model they did not search with, and should say how sure they are. Future work should test other kinds of model error, such as hidden confounding, and study certificates with real users.
+Proposal validity is a bad proxy for how much recourse actually helps, while self-graded causal validity is no better. Across four real-world datasets, scoring the same proposal after causal replay leaves point-based approaches serving at most \HelocRandomUsable\% of HELOC applicants, whereas \CAC{} serves all applicants across all \CacSeeds{} seed trials. In twin worlds with a hidden true \SCM{}, causal methods relying on a single estimated \SCM{} also lose applicants. \CACR{}, which requires a plan to work across an ensemble of plausible \SCM{}s, serves at least \TwinAdultCacrUtrue\% of applicants under the truth on every dataset, outperforms every causal alternative when causal structure matters, and attaches a certificate whose bound held against the truth. When acting on features without descendants is enough, as on Adult, simple point-based search performs just as well. Recourse methods should be evaluated on the same plan, against a causal model unseen during search, and should report a measure of certainty. Future work should examine other forms of model error, such as hidden confounding, and evaluate certificates with real users.
 
 \section*{Data and Code Availability}
-All code, the pre-registration documents, the saved artifacts and the script that generates every number in this paper are released with the manuscript. The command \texttt{make~v2} reruns the study and \texttt{make~v2-paper} regenerates the numbers and the PDF.
+All code, pre-registration files, and the script producing every number in this paper are available at \url{https://github.com/rishbCLN/cac-blackbox-to-action}. Running \texttt{make~v2} reproduces the study, and \texttt{make~v2-paper} regenerates the numbers and the PDF.
 
 \section*{Acknowledgment}
-The authors thank the School of Computer Science and Engineering and the Department of Computational Intelligence at VIT, Vellore, for computing facilities and research support.
+The authors thank the School of Computer Science and Engineering at VIT, Vellore, for computing facilities and research support.
 
 \begin{thebibliography}{00}\setlength{\itemsep}{-2.5pt}\setlength{\parskip}{0pt}
 \bibitem{karimi2022survey}
@@ -715,19 +715,19 @@ S. Holm,
 \emph{Scand. J. Statist.}, vol. 6, no. 2, pp. 65--70, 1979.
 \end{thebibliography}
 
-\begin{IEEEbiography}{Rishabh Kumar}
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{bios/rishabh.jpg}}]{Rishabh Kumar}
 is currently pursuing the B.Tech. degree in Computer Science and Engineering with the School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India (Reg. No.: 24BCE0740). He led the research and development of this work, including the problem formulation, the evolutionary search, the benchmark audits, the multi-seed runs, the statistical tests, the ablations, the verification checks and the writing. His research interests include explainable artificial intelligence, algorithmic recourse and auditing of machine learning systems.
 \end{IEEEbiography}
 
-\begin{IEEEbiography}{Shashwat Karn}
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{bios/shashwat.jpg}}]{Shashwat Karn}
 is currently pursuing the B.Tech. degree in Computer Science and Engineering with the School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India (Reg. No.: 24BCE0552). He contributed the analysis of how recourse depends on refitted structural equations and the discussion of threats to validity. His research interests include structural causal models, counterfactual explanations and automated decision-making.
 \end{IEEEbiography}
 
-\begin{IEEEbiography}{Vicky Kumar Singh}
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{bios/vicky.jpg}}]{Vicky Kumar Singh}
 is currently pursuing the B.Tech. degree in Computer Science and Engineering with the School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India (Reg. No.: 24BCE0523). Vicky Kumar Singh assisted in checking the dataset preprocessing for this work. Research interests include machine learning and model interpretability.
 \end{IEEEbiography}
 
-\begin{IEEEbiography}{Priyadharsini M}
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{bios/priyadharsini.jpg}}]{Priyadharsini M}
 is currently an Assistant Professor Senior Grade 1 with the School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India. Research interests include machine learning and explainable decision systems.
 \end{IEEEbiography}
 
