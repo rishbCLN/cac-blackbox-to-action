@@ -469,8 +469,8 @@ def hypotheses(head: pd.DataFrame, runs: pd.DataFrame, tests: pd.DataFrame,
         top = max(DATASETS, key=lambda d: gaps[(d, m)])
         ok &= top == "heloc"
     rows.append(("H2", "$V \\ge U$ for point methods; gap largest on HELOC", ok,
-                 "per method, largest gap on " + ", ".join(
-                     LABEL[max(DATASETS, key=lambda d: gaps[(d, m)])]
+                 "largest gap: " + ", ".join(
+                     f"{LABEL[m]} ({LABEL[max(DATASETS, key=lambda d: gaps[(d, m)])]})"
                      for m in ("wachter", "dice", "random"))))
     mins = runs[runs.method == "cac"].groupby("dataset").usable.min()
     rows.append(("H3", "\\CAC{} 10-seed minimum $U \\ge 95\\%$ on every dataset",

@@ -1,5 +1,5 @@
 {
-  "verified_at_utc": "2026-12-11T16:45:35.842554+00:00",
+  "verified_at_utc": "2026-12-13T09:50:40.507861+00:00",
   "checks_passed": 555,
   "checks": [
     "metrics suggestion keys are unique",
@@ -565,7 +565,7 @@
     "src/scm/twin.py": "76af080f81ae9190f7d9976919445123b7116db97ca4d8a46b430019ffce5dbd",
     "experiments/09_twin_worlds.py": "b0113e281d3c63a3286c752da3b0d2ed4f347fa803f63c30434b5e44f4ddd1b9",
     "experiments/10_twin_analysis.py": "0d02f801f27a85ecea3ca5c93201eae50fa52c85791d4e09a68e371676ce9679",
-    "paper/build_v2_evidence.py": "5e36afc3be4ef0c18938e8b51a1e713afe6d47571df7d0064266bb37dcbda7ee",
+    "paper/build_v2_evidence.py": "86cd030d6baedd2b127b1cd01807dcb9452b9eda6e9c5470eff2d4cad3892edc",
     "runs/v2/results/counterfactuals.csv": "1a49061d3b6f2de8490cd4b1574998a7725d77a12864d02dc95013f020248b61",
     "runs/v2/results/faithfulness_per_cf.csv": "69b0d5798da12174afd6dc2b71f64040d4c484bd8cee1e871547ec8dded8ec9a",
     "runs/v2/results/feasibility_per_cf.csv": "729f4f8e141571e4a4b76b6fa723615785e7c39c1b6328fb069c4bdd19803cc8",
