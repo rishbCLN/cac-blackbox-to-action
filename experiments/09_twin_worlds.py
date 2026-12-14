@@ -45,6 +45,7 @@ from src.data.preprocess import load_dataset  # noqa: E402
 from src.methods.base import get_method  # noqa: E402
 from src.methods.cac import CACMethod  # noqa: E402
 from src.methods.mint import MINTMethod  # noqa: E402
+from src.methods.prob_recourse import ProbRecourseMethod  # noqa: E402
 from src.methods.robust import CACRobustMethod, SCMEnsemble, certify  # noqa: E402
 from src.model.blackbox import BlackBoxModel  # noqa: E402
 from src.scm.fcm import FCM  # noqa: E402
@@ -53,7 +54,7 @@ from src.utils.logging import get_logger, setup_logging  # noqa: E402
 
 LOGGER = get_logger("experiments.09_twin_worlds")
 
-METHODS = ("random", "wachter", "dice", "mint", "cac", "cac_d", "cac_r")
+METHODS = ("random", "wachter", "dice", "mint", "cac", "cac_d", "cac_r", "prob")
 TRAIN_CAP = 10_000
 N_TEST = 4_000
 M_SEARCH = 10
@@ -84,6 +85,9 @@ def _method(name: str, dataset: str, ctx: dict[str, Any], seed: int) -> Any:
                             delta=DELTA, **common)
     elif name == "mint":
         m = MINTMethod(dataset, fcm=ctx["fcm"], **common)
+    elif name == "prob":
+        m = ProbRecourseMethod(dataset, fcm=ctx["fcm"], ensemble=ctx["ens_prob"],
+                               threshold=1.0 - DELTA, **common)
     else:
         m = get_method(name, dataset, **common)
     m._train = (ctx["Xtr"], ctx["ytr"])  # the generated rows, never the real ones
@@ -91,9 +95,9 @@ def _method(name: str, dataset: str, ctx: dict[str, Any], seed: int) -> Any:
 
 
 def _world(dataset: str, seed: int, n_query: int, methods: list[str],
-           X_real: np.ndarray, y_real: np.ndarray) -> dict[str, Any]:
+           X_real: np.ndarray, y_real: np.ndarray, stress: bool = False) -> dict[str, Any]:
     t0 = time.perf_counter()
-    world = build_twin(dataset, X_real, y_real, seed)
+    world = build_twin(dataset, X_real, y_real, seed, stress=stress)
     rng = np.random.default_rng(10_000 + seed)
     n_train = int(min(X_real.shape[0], TRAIN_CAP))
     Xtr, _, ytr = world.sample(n_train, rng)
@@ -111,6 +115,9 @@ def _world(dataset: str, seed: int, n_query: int, methods: list[str],
     fcm_d = FCM(dataset, scm=with_edges(expert, add=found)).fit(Xtr) if found else fcm
     ens_search = SCMEnsemble.build(dataset, Xtr, M_SEARCH, seed=30_000 + seed)
     ens_audit = SCMEnsemble.build(dataset, Xtr, M_AUDIT, seed=40_000 + seed)
+    # Karimi et al.-style baseline: equation uncertainty on the expert graph only.
+    ens_prob = (SCMEnsemble.build(dataset, Xtr, M_SEARCH, seed=50_000 + seed,
+                                  discover=False) if "prob" in methods else None)
 
     added = set(world.added)
     removed = set(world.removed)
@@ -130,7 +137,7 @@ def _world(dataset: str, seed: int, n_query: int, methods: list[str],
 
     query = np.flatnonzero(bb.predict(Xte) == 0)[:n_query]
     ctx = {"bb": bb, "fcm": fcm, "fcm_d": fcm_d, "ens_search": ens_search,
-           "Xtr": Xtr, "ytr": ytr}
+           "ens_prob": ens_prob, "Xtr": Xtr, "ytr": ytr}
     cost_model = get_cost_model(dataset)
     names = list(world.feature_names)
     snap = _method("random", dataset, ctx, seed).snap
@@ -231,6 +238,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("-m", "--methods", nargs="+", default=list(METHODS),
                         choices=list(METHODS))
     parser.add_argument("--tag", default="", help="suffix for output files")
+    parser.add_argument("--stress", action="store_true",
+                        help="stress worlds: random added edges, polynomial truth "
+                             "equations, one hidden confounder")
     args = parser.parse_args(argv)
     setup_logging("09_twin_worlds")
     out = _out_dir()
@@ -250,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
                 LOGGER.info("%s/%d already done, skipping", dataset, seed)
                 continue
             res = _world(dataset, seed, args.n_query, list(args.methods),
-                         X_real, y_real)
+                         X_real, y_real, stress=args.stress)
             plans = pd.concat([plans, pd.DataFrame(res["plans"])], ignore_index=True)
             runs = pd.concat([runs, pd.DataFrame(res["runs"])], ignore_index=True)
             info[str(seed)] = res["info"]

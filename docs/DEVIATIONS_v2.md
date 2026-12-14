@@ -42,3 +42,23 @@ Everything that happened differently from the plan is listed here instead.
 
 None of the hypotheses, endpoints, thresholds, seeds, query rules or method
 settings were changed.
+
+## Review additions (14 December 2026; not pre-registered)
+
+Added in response to reviewer-style comments after the pre-registered study was
+complete. They change none of the pre-registered results.
+
+1. **Probabilistic causal recourse baseline (`prob`).** In the style of Karimi et
+   al. (NeurIPS 2020): the graph is the fixed expert graph, equation uncertainty
+   is a 10-member bootstrap ensemble without edge discovery, and the plan is the
+   cheapest grid action whose result the black box accepts in the method's own
+   SCM and in at least 90% of the members (the same `1 - delta` as CAC-R). Code:
+   `src/methods/prob_recourse.py`. Run on the original twin worlds (seeds 0-4),
+   which are rebuilt deterministically; a check confirmed identical AUCs, edges
+   and MINT plans.
+2. **Stress twin worlds (`--stress`).** Same protocol, but the truth (i) adds
+   edges drawn uniformly from all admissible pairs, not the best-supported ones;
+   (ii) uses degree-2 polynomial ridge / logistic equations instead of
+   gradient-boosted trees; (iii) adds one hidden confounder to the noise of two
+   continuous non-root nodes. Seeds 0-4, all methods.
+3. Script: `run_v2_review.sh`; tables: `paper/build_review_evidence.py`.

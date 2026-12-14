@@ -165,6 +165,10 @@ class TwinWorld:
     root_pool: np.ndarray
     outcome: Any
     meta: dict[str, Any] = field(default_factory=dict)
+    #: Stress worlds only: node -> scale of a hidden confounder shared by the
+    #: listed nodes.  It is part of each node's stored noise, so true replay is
+    #: exact, but no method's graph or equations know about it.
+    confounded: dict[str, float] = field(default_factory=dict)
 
     @property
     def feature_names(self) -> tuple[str, ...]:
@@ -177,6 +181,7 @@ class TwinWorld:
         truth = self.truth
         X = self.root_pool[rng.integers(0, self.root_pool.shape[0], size=n)].copy()
         noise: dict[str, np.ndarray] = {}
+        z = rng.standard_normal(n) if self.confounded else None
         for node in truth.order:
             eq = truth.equations[node]
             if eq.model is None:
@@ -188,6 +193,8 @@ class TwinWorld:
                 value = truth._couple(eq, P, u)
             else:
                 u = rng.choice(self.residuals[node], size=n, replace=True)
+                if node in self.confounded:
+                    u = u + self.confounded[node] * z
                 value = eq.mean(P) + u
             X[:, j] = truth._project_column(value, j)
             noise[node] = u
@@ -211,6 +218,29 @@ class TwinWorld:
                 "removed": [f"{a}->{b}" for a, b in self.removed], **self.meta}
 
 
+class SmoothFCM(FCM):
+    """Truth equations from another family: degree-2 polynomial ridge / logistic.
+
+    Used only by stress worlds, so the judge's equations are not the
+    gradient-boosted trees every method fits.
+    """
+
+    def _new_regressor(self) -> Any:
+        from sklearn.linear_model import Ridge  # noqa: PLC0415
+        from sklearn.pipeline import make_pipeline  # noqa: PLC0415
+        from sklearn.preprocessing import PolynomialFeatures, StandardScaler  # noqa: PLC0415
+
+        return make_pipeline(StandardScaler(), PolynomialFeatures(2), Ridge(alpha=1.0))
+
+    def _new_classifier(self) -> Any:
+        from sklearn.linear_model import LogisticRegression  # noqa: PLC0415
+        from sklearn.pipeline import make_pipeline  # noqa: PLC0415
+        from sklearn.preprocessing import PolynomialFeatures, StandardScaler  # noqa: PLC0415
+
+        return make_pipeline(StandardScaler(), PolynomialFeatures(2),
+                             LogisticRegression(C=1.0, max_iter=2000))
+
+
 def _residual_pools(truth: FCM, X: np.ndarray) -> dict[str, np.ndarray]:
     pools = {}
     for node, eq in truth.equations.items():
@@ -222,7 +252,8 @@ def _residual_pools(truth: FCM, X: np.ndarray) -> dict[str, np.ndarray]:
 
 
 def build_twin(dataset: str, X_real: np.ndarray, y_real: np.ndarray, seed: int,
-               add_frac: float = 0.25, drop_frac: float = 0.10) -> TwinWorld:
+               add_frac: float = 0.25, drop_frac: float = 0.10,
+               stress: bool = False) -> TwinWorld:
     """Perturb the expert graph, fit the truth on real rows, return the world.
 
     ``add_frac`` of the expert feature edges are *added*: drawn at random from the
@@ -237,27 +268,47 @@ def build_twin(dataset: str, X_real: np.ndarray, y_real: np.ndarray, seed: int,
     edges = feature_edges(expert)
     n_add = max(1, int(round(add_frac * len(edges))))
     n_drop = int(round(drop_frac * len(edges)))
-    scored = screen_edges(expert, X_real, candidate_edges(expert), rng=rng)
-    scored = [r for r in scored if r["p"] < 1e-3]
-    scored.sort(key=lambda r: -r["r2_gain"])
-    pool = scored[: 2 * n_add]
-    pick = rng.choice(len(pool), size=min(n_add, len(pool)), replace=False) if pool else []
-    added = [(pool[i]["from"], pool[i]["to"]) for i in sorted(pick)]
+    if stress:
+        # Stress test: missing edges drawn uniformly from every admissible pair,
+        # not from the ones the data support most (the rule CAC-R's ensemble
+        # uses to find edges).
+        cands = candidate_edges(expert)
+        pick = rng.choice(len(cands), size=min(n_add, len(cands)), replace=False)
+        added = [cands[i] for i in sorted(pick)]
+    else:
+        scored = screen_edges(expert, X_real, candidate_edges(expert), rng=rng)
+        scored = [r for r in scored if r["p"] < 1e-3]
+        scored.sort(key=lambda r: -r["r2_gain"])
+        pool = scored[: 2 * n_add]
+        pick = rng.choice(len(pool), size=min(n_add, len(pool)), replace=False) if pool else []
+        added = [(pool[i]["from"], pool[i]["to"]) for i in sorted(pick)]
     drop_idx = rng.choice(len(edges), size=n_drop, replace=False) if n_drop else []
     removed = [edges[i] for i in sorted(drop_idx)]
 
     truth_scm = with_edges(expert, add=added, drop=removed)
-    truth = FCM(dataset, scm=truth_scm).fit(X_real)
+    truth = (SmoothFCM if stress else FCM)(dataset, scm=truth_scm).fit(X_real)
     roots = [n for n in truth.order if truth.equations[n].model is None]
+    residuals = _residual_pools(truth, X_real)
+    confounded: dict[str, float] = {}
+    if stress:
+        # A hidden confounder: one latent factor added to the noise of two
+        # continuous, non-root nodes, with scale equal to each residual's spread.
+        cont = [n for n in truth.order if truth.equations[n].model is not None
+                and not truth.equations[n].is_discrete]
+        if len(cont) >= 2:
+            pair = rng.choice(len(cont), size=2, replace=False)
+            confounded = {cont[i]: float(np.std(residuals[cont[i]])) for i in pair}
     outcome = HistGradientBoostingClassifier(
         max_iter=200, learning_rate=0.1, min_samples_leaf=20, l2_regularization=1.0,
         random_state=seed).fit(X_real, y_real)
     world = TwinWorld(
         dataset=dataset, seed=seed, expert=expert, truth_scm=truth_scm, truth=truth,
-        added=added, removed=removed, residuals=_residual_pools(truth, X_real),
+        added=added, removed=removed, residuals=residuals,
         root_pool=np.asarray(X_real, dtype=float), outcome=outcome,
         meta={"roots": roots, "n_real": int(X_real.shape[0]),
-              "n_expert_edges": len(edges)})
+              "n_expert_edges": len(edges), "stress": bool(stress),
+              "confounded": sorted(confounded)},
+        confounded=confounded)
     LOGGER.info("twin %s/%d: +%d edges %s, -%d edges %s", dataset, seed, len(added),
                 added, len(removed), removed)
     return world

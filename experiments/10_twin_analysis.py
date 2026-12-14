@@ -32,7 +32,7 @@ if str(ROOT) not in sys.path:
 from src.config import CONFIG  # noqa: E402
 from src.evaluation import significance  # noqa: E402
 
-ORDER = ("random", "wachter", "dice", "mint", "cac", "cac_d", "cac_r")
+ORDER = ("random", "wachter", "dice", "mint", "cac", "cac_d", "cac_r", "prob")
 REFERENCE = "cac_r"
 BINS = (0.0, 0.5, 0.8, 0.95, 1.0001)
 
