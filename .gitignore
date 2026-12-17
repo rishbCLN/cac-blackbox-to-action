@@ -70,8 +70,7 @@ desktop.ini
 /runs/v2/*
 !/runs/v2/results/
 !/runs/v2/models/
-/runs/v2/models/*
-!/runs/v2/models/metrics.json
+!/runs/v2/data/
 !/runs/v2/preregistration.sha256
 !/runs/v2/preregistration_twin.sha256
 /runs/v2/results/**/*.tmp
