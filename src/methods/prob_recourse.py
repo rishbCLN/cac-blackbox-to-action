@@ -53,14 +53,14 @@ class ProbRecourseMethod(MINTMethod):
         mask = ~np.isclose(point, self._x, rtol=0.0, atol=MOVE_ATOL)
         resulting = self.snap(
             self.fcm.counterfactual(self._x, point, mask, noise=self._noise))
-        _, flipped = self.score(resulting, y_target)
+        flipped = self._approve(resulting, y_target)
         if not flipped.any():
             return []
         idx = np.flatnonzero(flipped)
         members = self.ensemble.replay(self._x, point[idx], mask[idx],
                                        noises=self._member_noise)
         m, n, d = members.shape
-        _, ok = self.score(self.snap(members.reshape(m * n, d)), y_target)
+        ok = self._approve(self.snap(members.reshape(m * n, d)), y_target)
         share = ok.reshape(m, n).mean(axis=0)
         out: list[tuple[float, np.ndarray]] = []
         for j, i in enumerate(idx):

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CAC v2, review additions (not pre-registered; see docs/DEVIATIONS_v2.md).
+# CAC v2, exploratory additions (not pre-registered; see docs/DEVIATIONS_v2.md).
 #   1. Karimi et al.-style probabilistic recourse ("prob") on the original twin worlds.
 #   2. Stress twin worlds: random added edges, polynomial truth equations and a
 #      hidden confounder; every method, including "prob".

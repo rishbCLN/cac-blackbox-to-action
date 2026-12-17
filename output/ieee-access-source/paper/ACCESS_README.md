@@ -41,12 +41,25 @@ disclosed some data hygiene problems. v2 fixes both.
 bash run_v2_phase0.sh     # real-data rerun (long; resumable)
 bash run_v2_twin.sh       # twin worlds and CAC-R (a few hours; resumable)
 bash run_v2_audits.sh     # refitted-SCM and known-SCM audits
+bash run_v2_review.sh            # exploratory: Prob. and stress worlds
+bash run_v2_exploratory.sh       # exploratory: PROBE-style, ensemble sizes
+JOBS=2 bash run_v2_review_checks.sh   # exploratory: reviewer checks (experiment 13)
 python -m pytest -q -p no:cacheprovider --junitxml paper/verification/pytest.xml
 python paper/build_v2_evidence.py
+python paper/build_review_evidence.py
+python paper/build_exploratory_evidence.py
+python paper/build_reviewer_evidence.py
 tectonic -Z search-path=paper/ieee-access --keep-logs --outdir output/pdf main.tex
 ```
 
 or `make v2` followed by `make v2-paper`.
+
+The manuscript is the condensed 12-page version (17 December 2026). Tables of
+analyses that the text only summarises (ten seeds, real-data tests, ablation,
+refitted and synthetic SCMs, graph tests, real-data certificates, PROBE-style,
+ensemble sizes, per-method and stress-world certificates) are still generated in
+`paper/generated/access/`. The longer pre-condensation manuscript is kept in
+`paper/archive/main_long_2026-12-17.tex`.
 
 The manuscript contains a small XeTeX-only adapter, because the official
 spot-color package only supports pdfLaTeX. pdfLaTeX loads the official package

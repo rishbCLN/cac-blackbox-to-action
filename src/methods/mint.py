@@ -46,6 +46,7 @@ from typing import Any
 
 import numpy as np
 
+from src.config import CONFIG
 from src.methods.base import (
     DEDUP_DECIMALS,
     MOVE_ATOL,
@@ -77,7 +78,8 @@ class MINTMethod(OracleMethod):
     causal = True
 
     def __init__(self, dataset: str, fcm: FCM | None = None,
-                 label: str | None = None, **kwargs: Any) -> None:
+                 label: str | None = None, margin: float = 0.0,
+                 **kwargs: Any) -> None:
         """Mirror CAC's constructor: the SCM is MINT's one extra dependency.
 
         ``fcm`` is injectable (the de-circularity experiments hand MINT a
@@ -93,6 +95,10 @@ class MINTMethod(OracleMethod):
         if label:  # shadows the class attribute, so every row it emits says so
             self.name = str(label)
         self._fcm = fcm
+        #: Extra safety margin above the decision threshold, applied to every
+        #: approval check the search makes (exploratory; 0 is the
+        #: pre-registered baseline and leaves its behaviour unchanged).
+        self.margin = float(margin)
         #: Resulting-row key -> the intervention mask that produced it, so
         #: :meth:`_build` prices the action rather than its consequences.
         self._plans: dict[tuple[float, ...], np.ndarray] = {}
@@ -117,6 +123,15 @@ class MINTMethod(OracleMethod):
         self._noise = self.fcm.abduct(self._x.reshape(1, -1))
         return super()._propose(self._x, y_target, k)
 
+    def _approve(self, rows: np.ndarray, y_target: int) -> np.ndarray:
+        """The box approves ``rows``, by at least ``margin`` above the threshold."""
+        p_target, flipped = self.score(rows, y_target)
+        if self.margin > 0.0:
+            need = (float(CONFIG.DECISION_THRESHOLD) if int(y_target) == 1
+                    else 1.0 - float(CONFIG.DECISION_THRESHOLD))
+            flipped = flipped & (p_target >= min(need + self.margin, 1.0))
+        return flipped
+
     def _flips(self, rows: list[np.ndarray], costs: list[float],
                y_target: int) -> list[tuple[float, np.ndarray]]:
         """Propagate one frontier through the SCM, keep the plans the box accepts.
@@ -133,7 +148,7 @@ class MINTMethod(OracleMethod):
         mask = ~np.isclose(point, self._x, rtol=0.0, atol=MOVE_ATOL)
         resulting = self.snap(
             self.fcm.counterfactual(self._x, point, mask, noise=self._noise))
-        _, flipped = self.score(resulting, y_target)
+        flipped = self._approve(resulting, y_target)
         out: list[tuple[float, np.ndarray]] = []
         for i in np.flatnonzero(flipped):
             key = tuple(np.round(resulting[i], DEDUP_DECIMALS))

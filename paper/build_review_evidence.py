@@ -1,4 +1,4 @@
-"""Tables and macros for the review additions (not pre-registered).
+"""Tables and macros for the exploratory additions (not pre-registered).
 
     python paper/build_review_evidence.py
 
@@ -25,7 +25,7 @@ RUN = ROOT / "runs" / "v2" / "results" / "twin"
 OUT = ROOT / "paper" / "generated" / "access"
 DATASETS = ("adult", "german", "heloc")
 LABEL = {"adult": "Adult", "german": "German", "heloc": "HELOC", "random": "Random",
-         "wachter": "Wachter", "dice": "DiCE-random", "mint": "MINT", "cac": r"\CAC{}",
+         "wachter": "Wachter", "dice": "DiCE-random", "mint": "MINT-style", "cac": r"\CAC{}",
          "cac_d": r"\CACD{}", "cac_r": r"\CACR{}", "prob": "Prob."}
 ORDER = ("random", "wachter", "dice", "mint", "prob", "cac", "cac_d", "cac_r")
 MACROS: dict[str, str] = {}

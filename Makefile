@@ -204,4 +204,7 @@ v2:
 v2-paper:
 	$(PY) -m pytest -q -p no:cacheprovider --junitxml paper/verification/pytest.xml
 	$(PY) paper/build_v2_evidence.py
+	$(PY) paper/build_review_evidence.py
+	$(PY) paper/build_exploratory_evidence.py
+	$(PY) paper/build_reviewer_evidence.py
 	tectonic -Z search-path=paper/ieee-access --keep-logs --outdir output/pdf main.tex

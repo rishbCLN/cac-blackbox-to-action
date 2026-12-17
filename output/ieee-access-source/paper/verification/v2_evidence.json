@@ -1,6 +1,6 @@
 {
-  "verified_at_utc": "2026-12-11T16:45:35.842554+00:00",
-  "checks_passed": 555,
+  "verified_at_utc": "2026-12-17T09:16:33.164932+00:00",
+  "checks_passed": 556,
   "checks": [
     "metrics suggestion keys are unique",
     "faithfulness suggestion keys are unique",
@@ -554,6 +554,7 @@
     "heloc: all five twin worlds ran",
     "heloc: every method explains the same twin applicants",
     "pooled calibration: mean CP bound below the true rate in every bin",
+    "every Diabetes method reaches the appendix",
     "fresh pytest run has no failures",
     "Phase 0 pre-registration is unchanged since the run started",
     "twin pre-registration is unchanged since the run started"
@@ -562,10 +563,10 @@
     "src/config.py": "58a08f512c67138fa37f8e223b17206d5a9746e2c5949460b36dcb8350ca5d63",
     "src/methods/cac.py": "268645ff23778b528a86d9374e0e514e32f08d491528b0c330336c34c0f4fc12",
     "src/methods/robust.py": "a0f826e4cc683c967629efc430b7689a83fe2602d1c86ed752577fb7c1624a28",
-    "src/scm/twin.py": "76af080f81ae9190f7d9976919445123b7116db97ca4d8a46b430019ffce5dbd",
-    "experiments/09_twin_worlds.py": "b0113e281d3c63a3286c752da3b0d2ed4f347fa803f63c30434b5e44f4ddd1b9",
-    "experiments/10_twin_analysis.py": "0d02f801f27a85ecea3ca5c93201eae50fa52c85791d4e09a68e371676ce9679",
-    "paper/build_v2_evidence.py": "5e36afc3be4ef0c18938e8b51a1e713afe6d47571df7d0064266bb37dcbda7ee",
+    "src/scm/twin.py": "e197670498d10e76c3ec1e3dfe0d48a351688443af0800d9c7cfedfc6fcfda4a",
+    "experiments/09_twin_worlds.py": "6aa5022ca1650298c63aea010442f63f3bdc24ca386b2d91332864345a7c6866",
+    "experiments/10_twin_analysis.py": "b6ddc19f197bef421ed6647f3de34e7f543192ab0a08bcc0d06eb8e36488ebd7",
+    "paper/build_v2_evidence.py": "d06be1a8d71f77ab2d4127ca589b8fc174fcb47e0233aed17895050cf36ec453",
     "runs/v2/results/counterfactuals.csv": "1a49061d3b6f2de8490cd4b1574998a7725d77a12864d02dc95013f020248b61",
     "runs/v2/results/faithfulness_per_cf.csv": "69b0d5798da12174afd6dc2b71f64040d4c484bd8cee1e871547ec8dded8ec9a",
     "runs/v2/results/feasibility_per_cf.csv": "729f4f8e141571e4a4b76b6fa723615785e7c39c1b6328fb069c4bdd19803cc8",
@@ -593,6 +594,6 @@
     "runs/v2/results/twin/worlds_german.json": "8da829f6bfc40306da98a2d1b7cad414ebb06eeb3427d88b5cb76e9b7ecfb0a9",
     "runs/v2/results/twin/worlds_heloc.json": "726639e5b398e0e59f809744b87ca925494a77df13506181c0a464405dead38c",
     "runs/v2/results/real_cert/summary.csv": "7434644da55972543bb304c52eaa838f2ed5702827a7e05570859cf9603a17df",
-    "paper/verification/pytest.xml": "3f8bf7f5f521453c8054d08191ebd173cb7275b9aa86cd62903208e4612ef284"
+    "paper/verification/pytest.xml": "097213dc3a5928fee6d2c01141733ddbe30dcee4bfdaf8c69257ba29d6795a89"
   }
 }

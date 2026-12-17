@@ -30,6 +30,7 @@ def main() -> None:
         if f.is_file():
             shutil.copy2(f, OUT / f.name)
     shutil.copy2(ROOT / "main.tex", OUT / "main.tex")
+    shutil.copytree(ROOT / "bios", OUT / "bios")  # author photos for the biographies
     if (ROOT / ".latexmkrc").exists():
         shutil.copy2(ROOT / ".latexmkrc", OUT / ".latexmkrc")
     shutil.copytree(ROOT / "paper" / "generated" / "access",
