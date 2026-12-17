@@ -144,3 +144,28 @@ def test_ensemble_edges_are_acyclic_candidates(german_world) -> None:
     assert all(0.0 < v <= 1.0 for v in ens.edge_frequency().values())
     plain = SCMEnsemble.build("german", X, size=2, seed=2, discover=False)
     assert all(e == [] for e in plain.edges)
+
+
+def test_graph_error_world_has_strong_added_and_reversed_edges() -> None:
+    """Graph-error worlds: added edges carry a fixed effect, some expert edges flip."""
+    from src.data.preprocess import load_dataset
+    from src.scm.twin import ForcedEffect
+
+    bundle = load_dataset("german")
+    world = build_twin("german", bundle.X_train, bundle.y_train, seed=0, graph=True)
+    assert nx.is_directed_acyclic_graph(world.truth_scm.graph)
+    assert world.added and world.meta["reversed"]
+    for a, b in world.added:
+        assert isinstance(world.truth.equations[b].model, ForcedEffect)
+        assert world.truth_scm.graph.has_edge(a, b)
+    for a, b in world.removed:  # the reversed expert edges
+        assert world.truth_scm.graph.has_edge(b, a)
+        assert not world.truth_scm.graph.has_edge(a, b)
+    X, noise, _ = world.sample(3000, np.random.default_rng(1))
+    idx = world.truth.index
+    for a, b in world.added:
+        assert abs(np.corrcoef(X[:, idx[a]], X[:, idx[b]])[0, 1]) > 0.1
+    x = X[0]
+    u = {k: float(v[0]) for k, v in noise.items()}
+    again = world.replay(x, u, X[:1], np.zeros((1, X.shape[1]), dtype=bool))
+    np.testing.assert_allclose(again[0], x)

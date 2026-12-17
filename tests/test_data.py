@@ -268,9 +268,9 @@ def test_the_split_is_the_one_the_config_asks_for(bundle: DatasetBundle) -> None
     assert len(train) + len(test) == n
     assert set(train).isdisjoint(test)
     assert set(train) | set(test) == set(range(n))
-    assert len(test) == pytest.approx(CONFIG.TEST_SIZE * n, abs=1)
+    assert len(test) == pytest.approx(CONFIG.test_size(bundle.spec.name) * n, abs=1)
     expect_train, expect_test = train_test_split(
-        np.arange(n), test_size=CONFIG.TEST_SIZE,
+        np.arange(n), test_size=CONFIG.test_size(bundle.spec.name),
         random_state=CONFIG.RANDOM_STATE, stratify=bundle.y,
     )
     assert np.array_equal(train, np.sort(expect_train))

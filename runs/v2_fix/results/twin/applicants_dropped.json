@@ -1,0 +1,37 @@
+[
+  {
+    "dataset": "adult",
+    "variant": "_stress",
+    "world": 0,
+    "dropped_committed": [
+      57
+    ],
+    "dropped_rerun": [
+      60
+    ]
+  },
+  {
+    "dataset": "adult",
+    "variant": "_stress",
+    "world": 1,
+    "dropped_committed": [
+      90,
+      91
+    ],
+    "dropped_rerun": [
+      45,
+      49
+    ]
+  },
+  {
+    "dataset": "adult",
+    "variant": "_stress",
+    "world": 4,
+    "dropped_committed": [
+      85
+    ],
+    "dropped_rerun": [
+      29
+    ]
+  }
+]

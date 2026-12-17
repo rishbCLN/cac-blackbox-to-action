@@ -122,3 +122,73 @@ Run note: experiment 13 ran four processes at a time until the machine ran low
 on memory; the remaining stress-world jobs were rerun two at a time
 (`JOBS=2 bash run_v2_review_checks.sh`). Each job writes its own file only when
 complete, so no partial output was used.
+
+## Corrections after review (17 December 2026; not pre-registered)
+
+A review of the code found that the three point-based baselines did not get
+the same action rules as CAC, although the paper said they did. These changes
+follow from that review.
+
+1. **Action rules for the point-based baselines.** In the v2 runs, Random,
+   Wachter and DiCE-random kept immutable features fixed but did not enforce
+   the action limit (at most 3 changed features) or the allowed directions.
+   Their plans that broke a rule were counted as not actionable, so their
+   usability mixes replay failures with rule violations. `src/methods/base.py`
+   now clips each change to its allowed direction and keeps only the 3 largest
+   normalised changes; Wachter re-optimises over the kept features. The switch
+   `CAC_BASELINES_RESPECT_ACTION_RULES=false` restores the v2 behaviour.
+   Tests: `tests/test_action_rules.py`.
+2. **Twin worlds rerun for the baselines only.** Random, Wachter and
+   DiCE-random were rerun with the rules in all 15 original and 15 stress
+   worlds (`run_fix_twin.sh`), with the same applicants. All other methods keep
+   their v2 plans; `tools/merge_fixed_twin_baselines.py` checks that the
+   applicants match. Results are in `runs/v2_fix/results/`, and
+   `paper/build_fix_evidence.py` checks that the other methods' rows are
+   unchanged. In the Adult stress worlds the Linux black box rejects a slightly
+   different set of applicants (4 of 300 differ, in worlds 0, 1 and 4), so
+   there every method is compared on the 296 applicants both runs share; the
+   dropped records are listed in `runs/v2_fix/results/twin/applicants_dropped.json`.
+   All other datasets and variants have identical applicants.
+3. **Platform.** The rerun ran on Linux; the v2 runs ran on Windows. With the
+   old rules, Random and DiCE-random reproduce their v2 twin plans exactly on
+   Linux. Wachter (L-BFGS-B with finite differences) does not; world 0 of each
+   dataset was rerun with the old rules to measure this (macros `FixPlat*`).
+4. **Real data not rerun.** The trained real-data models are not in the
+   repository, and models retrained on Linux differ from the v2 ones, so the
+   real-data baselines could not be rerun comparably. The paper keeps the v2
+   real-data table, says the baselines lacked the two rules, and adds a table of
+   how often their plans broke them (`actionlimit`). The real-data paired tests
+   are described as descriptive only.
+5. **Certificate analyses unchanged.** The calibration, AUC and selection
+   analyses in the paper use the v2 plans of all methods, including the
+   baselines' v2 plans. `10_twin_analysis.py` on the merged files recomputes
+   them with the rerun baselines (`runs/v2_fix/results/twin/certificate*.csv`);
+   the pooled AUC of the certificate changes by less than 0.001, and that of
+   single-SCM replay rises by about 0.02 (0.572 to 0.589; stress 0.578 to 0.600).
+6. **True-outcome gain reported.** This pre-registered secondary endpoint
+   (`first_gain` in `10_twin_analysis.py`) was computed but not reported in the
+   first draft. It is now in the paper (Table `gain`); on Adult the point-based
+   plans raise the true outcome more than CAC and CAC-R.
+7. **Hypothesis H5** is re-evaluated with the rerun baselines and reported both
+   ways in the paper.
+8. **Wording.** "U shift" is renamed "U retrain" (a black box retrained on an
+   independent sample from the same world, not a distribution shift); the
+   certificate's ranking advantage over the search ensemble is attributed to
+   ensemble size; the stress worlds are described as mostly testing the equation
+   family and the confounder, since most of their random edges are weak.
+9. **Selection-bias check (exploratory).** From the stored review plans, which
+   keep every search and audit member's verdict, each applicant's plan is
+   picked by search-ensemble agreement among all methods' promised plans, and
+   its search agreement, held-out audit agreement and true success are compared
+   (`winner` table in `paper/build_fix_evidence.py`). No new runs.
+10. **Graph-error worlds (exploratory, new runs).** `build_twin(..., graph=True)`
+    and `09_twin_worlds.py --graph`: added edges drawn uniformly from the
+    admissible pairs with a continuous child, each given a fixed standardized
+    effect of 0.5 on top of the equation fitted on real data; 10% of expert
+    edges reversed; same equation family as the methods and no confounder.
+    Random, DiCE-random, MINT-style, CAC, CAC-D and CAC-R were run in five
+    worlds per dataset (seeds 0-4, 60 applicants each); Wachter was left out
+    for run time. Results in `runs/v2_fix/results/twin/*_graph*`.
+11. **Platform check files.** World 0 of each dataset and variant was rerun
+    with the old rules on Linux (Wachter, and Random and DiCE-random for the
+    original worlds); the plans are in `runs/v2_fix/results/platform/`.

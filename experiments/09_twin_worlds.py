@@ -95,9 +95,10 @@ def _method(name: str, dataset: str, ctx: dict[str, Any], seed: int) -> Any:
 
 
 def _world(dataset: str, seed: int, n_query: int, methods: list[str],
-           X_real: np.ndarray, y_real: np.ndarray, stress: bool = False) -> dict[str, Any]:
+           X_real: np.ndarray, y_real: np.ndarray, stress: bool = False,
+           graph: bool = False) -> dict[str, Any]:
     t0 = time.perf_counter()
-    world = build_twin(dataset, X_real, y_real, seed, stress=stress)
+    world = build_twin(dataset, X_real, y_real, seed, stress=stress, graph=graph)
     rng = np.random.default_rng(10_000 + seed)
     n_train = int(min(X_real.shape[0], TRAIN_CAP))
     Xtr, _, ytr = world.sample(n_train, rng)
@@ -241,6 +242,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--stress", action="store_true",
                         help="stress worlds: random added edges, polynomial truth "
                              "equations, one hidden confounder")
+    parser.add_argument("--graph", action="store_true",
+                        help="graph-error worlds (exploratory): random added edges "
+                             "with a fixed effect and reversed expert edges")
     args = parser.parse_args(argv)
     setup_logging("09_twin_worlds")
     out = _out_dir()
@@ -260,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
                 LOGGER.info("%s/%d already done, skipping", dataset, seed)
                 continue
             res = _world(dataset, seed, args.n_query, list(args.methods),
-                         X_real, y_real, stress=args.stress)
+                         X_real, y_real, stress=args.stress, graph=args.graph)
             plans = pd.concat([plans, pd.DataFrame(res["plans"])], ignore_index=True)
             runs = pd.concat([runs, pd.DataFrame(res["runs"])], ignore_index=True)
             info[str(seed)] = res["info"]
