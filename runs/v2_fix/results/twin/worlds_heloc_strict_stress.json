@@ -1,0 +1,289 @@
+{
+  "0": {
+    "dataset": "heloc",
+    "seed": 0,
+    "added": [
+      "MaxDelqEver->NumRevolvingTradesWBalance",
+      "NumTradesOpeninLast12M->NumRevolvingTradesWBalance",
+      "NumTradesOpeninLast12M->PercentTradesWBalance",
+      "NumRevolvingTradesWBalance->NumSatisfactoryTrades"
+    ],
+    "removed": [
+      "MSinceOldestTradeOpen->AverageMInFile",
+      "NumInqLast6M->ExternalRiskEstimate"
+    ],
+    "roots": [
+      "MSinceOldestTradeOpen",
+      "NumInqLast6M",
+      "MaxDelqEver"
+    ],
+    "n_real": 7896,
+    "n_expert_edges": 18,
+    "stress": true,
+    "graph": false,
+    "reversed": [],
+    "confounded": [
+      "ExternalRiskEstimate",
+      "PercentTradesWBalance"
+    ],
+    "n_train": 7896,
+    "auc": 0.7377494712124811,
+    "auc_shift": 0.7363497432651531,
+    "pos_rate": 0.4492147922998987,
+    "discovered": [
+      "MSinceOldestTradeOpen->NumInqLast6M",
+      "NumTradesOpeninLast12M->NumRevolvingTradesWBalance",
+      "NumRevolvingTradesWBalance->NumSatisfactoryTrades",
+      "ExternalRiskEstimate->PercentTradesWBalance"
+    ],
+    "discovered_true": 2,
+    "search_edge_freq": {
+      "AverageMInFile->NumRevolvingTradesWBalance": 0.1,
+      "ExternalRiskEstimate->PercentTradesWBalance": 1.0,
+      "MSinceOldestTradeOpen->NumInqLast6M": 1.0,
+      "NetFractionRevolvingBurden->NumSatisfactoryTrades": 0.2,
+      "NumRevolvingTradesWBalance->NumSatisfactoryTrades": 1.0,
+      "NumTradesOpeninLast12M->NumRevolvingTradesWBalance": 1.0
+    },
+    "audit_edge_freq": {
+      "AverageMInFile->NumRevolvingTradesWBalance": 0.1,
+      "ExternalRiskEstimate->PercentTradesWBalance": 1.0,
+      "MSinceOldestTradeOpen->NumInqLast6M": 1.0,
+      "NumRevolvingTradesWBalance->NumSatisfactoryTrades": 1.0,
+      "NumTradesOpeninLast12M->NumRevolvingTradesWBalance": 1.0
+    },
+    "n_removed_true": 2,
+    "setup_s": 313.7221537589994
+  },
+  "1": {
+    "dataset": "heloc",
+    "seed": 1,
+    "added": [
+      "NumInqLast6M->NumSatisfactoryTrades",
+      "NumTradesOpeninLast12M->NumRevolvingTradesWBalance",
+      "AverageMInFile->PercentTradesWBalance",
+      "NumSatisfactoryTrades->PercentTradesWBalance"
+    ],
+    "removed": [
+      "NumTradesOpeninLast12M->NumTotalTrades",
+      "NumRevolvingTradesWBalance->PercentTradesWBalance"
+    ],
+    "roots": [
+      "MSinceOldestTradeOpen",
+      "NumInqLast6M",
+      "MaxDelqEver"
+    ],
+    "n_real": 7896,
+    "n_expert_edges": 18,
+    "stress": true,
+    "graph": false,
+    "reversed": [],
+    "confounded": [
+      "AverageMInFile",
+      "PercentTradesWBalance"
+    ],
+    "n_train": 7896,
+    "auc": 0.7515249891705054,
+    "auc_shift": 0.7516969607810393,
+    "pos_rate": 0.43009118541033436,
+    "discovered": [
+      "MSinceOldestTradeOpen->NumInqLast6M",
+      "MSinceOldestTradeOpen->PercentTradesWBalance",
+      "NumTradesOpeninLast12M->NumRevolvingTradesWBalance",
+      "AverageMInFile->PercentTradesWBalance",
+      "NumSatisfactoryTrades->PercentTradesWBalance",
+      "ExternalRiskEstimate->PercentTradesWBalance"
+    ],
+    "discovered_true": 3,
+    "search_edge_freq": {
+      "AverageMInFile->PercentTradesWBalance": 1.0,
+      "ExternalRiskEstimate->PercentTradesWBalance": 1.0,
+      "MSinceOldestTradeOpen->NetFractionRevolvingBurden": 0.1,
+      "MSinceOldestTradeOpen->NumInqLast6M": 1.0,
+      "MSinceOldestTradeOpen->PercentTradesWBalance": 0.9,
+      "NumSatisfactoryTrades->PercentTradesWBalance": 0.9,
+      "NumTradesOpeninLast12M->NumRevolvingTradesWBalance": 1.0
+    },
+    "audit_edge_freq": {
+      "AverageMInFile->NumTotalTrades": 0.1,
+      "AverageMInFile->PercentTradesWBalance": 1.0,
+      "ExternalRiskEstimate->PercentTradesWBalance": 0.8,
+      "MSinceOldestTradeOpen->NumInqLast6M": 1.0,
+      "MSinceOldestTradeOpen->PercentTradesWBalance": 0.85,
+      "NumSatisfactoryTrades->PercentTradesWBalance": 0.8,
+      "NumTradesOpeninLast12M->NumRevolvingTradesWBalance": 1.0
+    },
+    "n_removed_true": 2,
+    "setup_s": 325.0440165909995
+  },
+  "2": {
+    "dataset": "heloc",
+    "seed": 2,
+    "added": [
+      "MSinceOldestTradeOpen->PercentTradesNeverDelq",
+      "MaxDelqEver->NumTotalTrades",
+      "MaxDelqEver->NumSatisfactoryTrades",
+      "NumTotalTrades->ExternalRiskEstimate"
+    ],
+    "removed": [
+      "MSinceOldestTradeOpen->NumTotalTrades",
+      "NumTotalTrades->NumSatisfactoryTrades"
+    ],
+    "roots": [
+      "MSinceOldestTradeOpen",
+      "NumInqLast6M",
+      "MaxDelqEver"
+    ],
+    "n_real": 7896,
+    "n_expert_edges": 18,
+    "stress": true,
+    "graph": false,
+    "reversed": [],
+    "confounded": [
+      "ExternalRiskEstimate",
+      "NetFractionRevolvingBurden"
+    ],
+    "n_train": 7896,
+    "auc": 0.7598085138846505,
+    "auc_shift": 0.7515036618858713,
+    "pos_rate": 0.43059777102330293,
+    "discovered": [
+      "MSinceOldestTradeOpen->NumInqLast6M",
+      "NumTradesOpeninLast12M->ExternalRiskEstimate",
+      "NumTotalTrades->ExternalRiskEstimate",
+      "NumRevolvingTradesWBalance->ExternalRiskEstimate"
+    ],
+    "discovered_true": 1,
+    "search_edge_freq": {
+      "MSinceOldestTradeOpen->NumInqLast6M": 1.0,
+      "NumRevolvingTradesWBalance->ExternalRiskEstimate": 1.0,
+      "NumTotalTrades->ExternalRiskEstimate": 1.0,
+      "NumTradesOpeninLast12M->ExternalRiskEstimate": 0.4
+    },
+    "audit_edge_freq": {
+      "MSinceOldestTradeOpen->NumInqLast6M": 1.0,
+      "MaxDelqEver->NumTotalTrades": 0.05,
+      "NumRevolvingTradesWBalance->ExternalRiskEstimate": 1.0,
+      "NumTotalTrades->ExternalRiskEstimate": 1.0,
+      "NumTradesOpeninLast12M->ExternalRiskEstimate": 0.25
+    },
+    "n_removed_true": 2,
+    "setup_s": 323.81707222599925
+  },
+  "3": {
+    "dataset": "heloc",
+    "seed": 3,
+    "added": [
+      "MSinceOldestTradeOpen->NetFractionRevolvingBurden",
+      "MaxDelqEver->NumInqLast6M",
+      "MaxDelqEver->NumTotalTrades",
+      "NumTotalTrades->NetFractionRevolvingBurden"
+    ],
+    "removed": [
+      "MSinceOldestTradeOpen->AverageMInFile",
+      "NumTotalTrades->PercentTradesWBalance"
+    ],
+    "roots": [
+      "MSinceOldestTradeOpen",
+      "MaxDelqEver"
+    ],
+    "n_real": 7896,
+    "n_expert_edges": 18,
+    "stress": true,
+    "graph": false,
+    "reversed": [],
+    "confounded": [
+      "NumSatisfactoryTrades",
+      "NumTotalTrades"
+    ],
+    "n_train": 7896,
+    "auc": 0.7543282983792519,
+    "auc_shift": 0.755659686155216,
+    "pos_rate": 0.4148936170212766,
+    "discovered": [
+      "MSinceOldestTradeOpen->NetFractionRevolvingBurden",
+      "NumTotalTrades->NetFractionRevolvingBurden"
+    ],
+    "discovered_true": 2,
+    "search_edge_freq": {
+      "MSinceOldestTradeOpen->NetFractionRevolvingBurden": 1.0,
+      "NumTotalTrades->NetFractionRevolvingBurden": 1.0
+    },
+    "audit_edge_freq": {
+      "MSinceOldestTradeOpen->NetFractionRevolvingBurden": 1.0,
+      "NumTotalTrades->NetFractionRevolvingBurden": 1.0
+    },
+    "n_removed_true": 2,
+    "setup_s": 280.76568918199973
+  },
+  "4": {
+    "dataset": "heloc",
+    "seed": 4,
+    "added": [
+      "NumTradesOpeninLast12M->NetFractionRevolvingBurden",
+      "AverageMInFile->NetFractionRevolvingBurden",
+      "NetFractionRevolvingBurden->NumSatisfactoryTrades",
+      "NetFractionRevolvingBurden->PercentTradesWBalance"
+    ],
+    "removed": [
+      "MSinceOldestTradeOpen->NumTotalTrades",
+      "NumTotalTrades->PercentTradesNeverDelq"
+    ],
+    "roots": [
+      "MSinceOldestTradeOpen",
+      "NumInqLast6M",
+      "MaxDelqEver"
+    ],
+    "n_real": 7896,
+    "n_expert_edges": 18,
+    "stress": true,
+    "graph": false,
+    "reversed": [],
+    "confounded": [
+      "AverageMInFile",
+      "NumRevolvingTradesWBalance"
+    ],
+    "n_train": 7896,
+    "auc": 0.7539061378246548,
+    "auc_shift": 0.7537285802780616,
+    "pos_rate": 0.4226190476190476,
+    "discovered": [
+      "MSinceOldestTradeOpen->NumInqLast6M",
+      "MSinceOldestTradeOpen->NetFractionRevolvingBurden",
+      "MSinceOldestTradeOpen->PercentTradesWBalance",
+      "NumTradesOpeninLast12M->NetFractionRevolvingBurden",
+      "AverageMInFile->NumRevolvingTradesWBalance",
+      "AverageMInFile->NetFractionRevolvingBurden",
+      "AverageMInFile->PercentTradesWBalance",
+      "NetFractionRevolvingBurden->PercentTradesWBalance",
+      "ExternalRiskEstimate->PercentTradesWBalance"
+    ],
+    "discovered_true": 3,
+    "search_edge_freq": {
+      "AverageMInFile->NetFractionRevolvingBurden": 1.0,
+      "AverageMInFile->NumRevolvingTradesWBalance": 1.0,
+      "AverageMInFile->PercentTradesWBalance": 0.9,
+      "ExternalRiskEstimate->PercentTradesWBalance": 1.0,
+      "MSinceOldestTradeOpen->NetFractionRevolvingBurden": 1.0,
+      "MSinceOldestTradeOpen->NumInqLast6M": 1.0,
+      "MSinceOldestTradeOpen->PercentTradesWBalance": 0.8,
+      "NetFractionRevolvingBurden->PercentTradesWBalance": 1.0,
+      "NumTradesOpeninLast12M->NetFractionRevolvingBurden": 0.9,
+      "NumTradesOpeninLast12M->PercentTradesWBalance": 0.1
+    },
+    "audit_edge_freq": {
+      "AverageMInFile->NetFractionRevolvingBurden": 1.0,
+      "AverageMInFile->NumRevolvingTradesWBalance": 1.0,
+      "AverageMInFile->PercentTradesWBalance": 0.8,
+      "ExternalRiskEstimate->PercentTradesWBalance": 1.0,
+      "MSinceOldestTradeOpen->NetFractionRevolvingBurden": 1.0,
+      "MSinceOldestTradeOpen->NumInqLast6M": 1.0,
+      "MSinceOldestTradeOpen->PercentTradesWBalance": 0.85,
+      "NetFractionRevolvingBurden->PercentTradesWBalance": 1.0,
+      "NumTradesOpeninLast12M->NetFractionRevolvingBurden": 0.9,
+      "NumTradesOpeninLast12M->PercentTradesWBalance": 0.35
+    },
+    "n_removed_true": 2,
+    "setup_s": 303.7549486610005
+  }
+}

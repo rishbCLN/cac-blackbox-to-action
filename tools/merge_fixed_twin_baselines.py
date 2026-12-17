@@ -73,25 +73,30 @@ def main(rerun: Path) -> int:
     return 0
 
 
-def merge_graph(rerun: Path) -> int:
-    """Concatenate the per-world graph-error runs into one file per dataset."""
+def merge_graph(rerun: Path, variant: str = "_graph", datasets=DATASETS) -> int:
+    """Concatenate per-world runs (graph-error, or the strict HELOC rules) into one
+    file per dataset; ``variant`` is the tag before ``_w<world>``."""
     import json  # noqa: PLC0415
 
     DST.mkdir(parents=True, exist_ok=True)
-    for d in DATASETS:
-        parts = sorted(rerun.glob(f"plans_{d}_graph_w[0-9].csv"))
+    for d in datasets:
+        parts = sorted(rerun.glob(f"plans_{d}{variant}_w[0-9].csv"))
         plans = pd.concat([pd.read_csv(f, low_memory=False) for f in parts], ignore_index=True)
         assert sorted(plans.world.unique()) == [0, 1, 2, 3, 4], (d, sorted(plans.world.unique()))
-        plans.to_csv(DST / f"plans_{d}_graph.csv", index=False)
+        plans.to_csv(DST / f"plans_{d}{variant}.csv", index=False)
         info: dict = {}
-        for f in sorted(rerun.glob(f"worlds_{d}_graph_w[0-9].json")):
+        for f in sorted(rerun.glob(f"worlds_{d}{variant}_w[0-9].json")):
             info.update(json.loads(f.read_text()))
-        (DST / f"worlds_{d}_graph.json").write_text(json.dumps(info, indent=2))
-        print(f"{d}_graph: {len(plans)} plan rows")
+        (DST / f"worlds_{d}{variant}.json").write_text(json.dumps(info, indent=2))
+        print(f"{d}{variant}: {len(plans)} plan rows")
     return 0
 
 
 if __name__ == "__main__":
     if sys.argv[1] == "--graph":
         raise SystemExit(merge_graph(Path(sys.argv[2])))
+    if sys.argv[1] == "--strict":  # HELOC under CAC_HELOC_STRICT_RULES=true
+        for v in ("_strict", "_strict_stress", "_strict_graph"):
+            merge_graph(Path(sys.argv[2]), v, ("heloc",))
+        raise SystemExit(0)
     raise SystemExit(main(Path(sys.argv[1])))

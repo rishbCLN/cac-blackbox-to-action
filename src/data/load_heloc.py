@@ -31,6 +31,8 @@ TARGET = "RiskPerformance"
 MIRROR = ("https://raw.githubusercontent.com/seanchen7/FICO-HELOC/master/"
           "heloc_dataset_v1.csv")
 SPECIAL_VALUES = (-7, -8, -9)
+#: Under CAC_HELOC_STRICT_RULES historical counts may only rise; see CONFIG.
+_STRICT_UP = "increase" if CONFIG.HELOC_STRICT_RULES else "any"
 
 FEATURES: tuple[FeatureSpec, ...] = (
     FeatureSpec("ExternalRiskEstimate", "numeric", bounds=(0, 100), integer=True,
@@ -47,16 +49,20 @@ FEATURES: tuple[FeatureSpec, ...] = (
                 unit="accounts", monotone="increase",
                 description="Number of accounts in good standing."),
     FeatureSpec("PercentTradesNeverDelq", "numeric", bounds=(0, 100), integer=True,
-                unit="%", description="Share of accounts never delinquent."),
+                unit="%", manipulable=not CONFIG.HELOC_STRICT_RULES,
+                description="Share of accounts never delinquent."),
     FeatureSpec("MaxDelqEver", "numeric", bounds=(1, 9), integer=True, unit="code",
                 manipulable=False,
                 description="Worst delinquency ever recorded — a fact about the past."),
     FeatureSpec("NumTotalTrades", "numeric", bounds=(0, 110), integer=True,
-                unit="accounts", description="Total number of credit accounts."),
+                unit="accounts", monotone=_STRICT_UP,
+                description="Total number of credit accounts."),
     FeatureSpec("NumTradesOpeninLast12M", "numeric", bounds=(0, 20), integer=True,
-                unit="accounts", description="Accounts opened in the last 12 months."),
+                unit="accounts", monotone=_STRICT_UP,
+                description="Accounts opened in the last 12 months."),
     FeatureSpec("NumInqLast6M", "numeric", bounds=(0, 70), integer=True,
-                unit="inquiries", description="Credit inquiries in the last 6 months."),
+                unit="inquiries", monotone=_STRICT_UP,
+                description="Credit inquiries in the last 6 months."),
     FeatureSpec("NetFractionRevolvingBurden", "numeric", bounds=(0, 240), integer=True,
                 unit="% utilisation",
                 description="Revolving balance as a percentage of the credit limit."),

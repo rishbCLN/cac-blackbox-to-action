@@ -82,8 +82,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     folder = CONFIG.RESULTS_DIR / "twin"
     files = sorted(folder.glob(f"plans_*{args.tag}.csv"))
-    if args.tag == "":
-        files = [f for f in files if f.stem.count("_") == 1]
+    # Exact tag only: "_stress" must not pick up "plans_heloc_strict_stress.csv".
+    files = [f for f in files if f.stem == "plans_" + f.stem.split("_")[1] + args.tag]
     if not files:
         print("no twin results in", folder)
         return 1

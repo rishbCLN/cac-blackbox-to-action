@@ -1,5 +1,5 @@
 {
-  "checks_passed": 84,
+  "checks_passed": 97,
   "checks": [
     "adult/random: recomputed U equals the headline table",
     "adult/wachter: recomputed U equals the headline table",
@@ -84,6 +84,19 @@
     "graph German: every method at least 97%",
     "graph Adult: bound above truth in the 50-80% bin",
     "graph pooled: bound below truth in every bin",
-    "graph HELOC: CAC-R above every other method on U true and first plan"
+    "graph HELOC: CAC-R above every other method on U true and first plan",
+    "strict: same HELOC applicants as under the paper's rules",
+    "strict: CAC-R highest in true usability and first-plan success",
+    "strict: CAC-R ahead of every method on U_true, Holm p<0.01",
+    "strict: CAC-R ahead of every method on first_works, Holm p<0.01",
+    "strict: Wachter loses the most true usability",
+    "strict_stress: same HELOC applicants as under the paper's rules",
+    "strict_stress: CAC-R highest in true usability and first-plan success",
+    "strict_stress: CAC-R ahead of every method on U_true, Holm p<0.01",
+    "strict_stress: CAC-R ahead of every method on first_works, Holm p<0.01",
+    "strict_graph: same HELOC applicants as under the paper's rules",
+    "strict_graph: CAC-R highest in true usability and first-plan success",
+    "strict_graph: CAC-R ahead of every method on U_true, Holm p<0.01",
+    "strict_graph: CAC-R ahead of every method on first_works, Holm p<0.01"
   ]
 }

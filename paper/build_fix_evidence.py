@@ -9,7 +9,10 @@ results (``runs/v2_fix/results/twin``, made by ``run_fix_twin.sh``), and writes
 * ``twinfix.tex``, ``twintestsfix.tex``, ``stressfix.tex``: the twin and stress
   tables with the baselines rerun under CAC's action rules (G1);
 * ``gain.tex``: the pre-registered true-outcome gain (G5);
-* ``worldspread.tex``: world-to-world spread of true usability (G13).
+* ``worldspread.tex``: world-to-world spread of true usability (G13);
+* ``headlinefix.tex``: real data with the baselines rerun under CAC's action
+  rules on the pre-registered black boxes (``runs/v2_fix/results/real``, G1);
+* ``strictfix.tex``: HELOC twin worlds under the stricter action rules.
 
     python paper/build_fix_evidence.py
 """
@@ -28,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 V2 = ROOT / "runs" / "v2" / "results"
 FIX = ROOT / "runs" / "v2_fix" / "results" / "twin"
 RERUN = ROOT / "runs" / "v2_fix" / "rerun" / "twin"
+REAL = ROOT / "runs" / "v2_fix" / "results" / "real"
 OUT = ROOT / "paper" / "generated" / "access"
 TWIN_DATASETS = ("adult", "german", "heloc")
 TWIN_METHODS = ("random", "wachter", "dice", "mint", "cac", "cac_d", "cac_r")
@@ -125,6 +129,183 @@ def action_limit() -> None:
             rows.append(r"\addlinespace[2pt]")
     table("actionlimit", r"Dataset & Method & Plans & $>3$ actions & Wrong way & $U$ & "
           r"$U$ without", rows, "llrrrrr")
+
+
+# ------------------------------------------------- G1, real data rerun
+REAL_METHODS = ("random", "wachter", "dice", "oracle", "mint", "cac")
+REAL_DATASETS = ("adult", "german", "heloc")
+
+
+def _real_joined(folder: Path) -> pd.DataFrame:
+    feas = pd.read_csv(folder / "feasibility_per_cf.csv", low_memory=False)
+    faith = pd.read_csv(folder / "faithfulness_per_cf.csv", low_memory=False)
+    k = ["dataset", "method", "record", "rank"]
+    j = feas.merge(faith[k + ["flip_survives"]], on=k, how="left")
+    j["flip_survives"] = j["flip_survives"].astype("boolean").fillna(False).astype(bool)
+    j["actionable"] = j["actionable"].astype("boolean").fillna(False).astype(bool)
+    return j[j["rank"] >= 0]
+
+
+def real_fixed() -> None:
+    from src.evaluation import significance  # noqa: PLC0415
+
+    head = pd.read_csv(REAL / "headline.csv").set_index(["dataset", "method"])
+    old = pd.read_csv(V2 / "headline.csv").set_index(["dataset", "method"])
+    j = _real_joined(REAL)
+    cols = ("validity", "causal_validity", "actionability", "state_fidelity", "usable")
+    rows = []
+    for d in REAL_DATASETS:
+        for m in REAL_METHODS:
+            r = head.loc[(d, m)]
+            if m in BASELINES:
+                g = j[(j.dataset == d) & (j.method == m)]
+                check(int(g.over_actions.astype(bool).sum()) == 0
+                      and int((g.wrong_direction > 0).sum()) == 0,
+                      f"{d}/{m}: no rerun real-data plan breaks the action limit or a direction")
+                u = (g.flip_survives & g.actionable).groupby(g.record).any().sum() / r.n_records
+                check(abs(u - r.usable) < 1e-9, f"{d}/{m}: rerun U recomputes from plan rows")
+                check(int(r.n_records) == int(old.loc[(d, m), "n_records"]),
+                      f"{d}/{m}: rerun queries the same applicants")
+            else:
+                check(all(abs(r[c] - old.loc[(d, m), c]) < 1e-12 for c in cols),
+                      f"{d}/{m}: pre-registered row kept")
+            name = "FixReal" + key(d, m)
+            for c in cols:
+                macro(name + key(c), pct(r[c]))
+            macro(name + "Cost", f"{r.cost_mean:.4f}")
+            cells = [str(int(r.n_records)), *[pct(r[c]) for c in cols],
+                     f"{r.cost_mean:.4f}", f"{r.n_queries_mean:,.0f}"]
+            pre = r"\rowcolor{AccessPale} " if m == "cac" else ""
+            label = {"oracle": "Grid reference", "cac": "CAC"}.get(m, LABEL[m])
+            rows.append(pre + " & ".join([LABEL[d], label, *cells]) + r" \\")
+        if d != REAL_DATASETS[-1]:
+            rows.append(r"\addlinespace[3pt]")
+    table("headlinefix", r"Dataset & Method & $n$ & $V$ & $R$ & $A$ & $F$ & $U$ & Cost & Queries",
+          rows, "llrrrrrrrr")
+    base = head.loc[[(d, m) for d in REAL_DATASETS for m in BASELINES]]
+    macro("FixRealBaseUMin", pct(base.usable.min()))
+    for d in REAL_DATASETS:
+        b = head.loc[[(d, m) for m in BASELINES]]
+        macro("FixReal" + key(d) + "BaseUMin", pct(b.usable.min()))
+        macro("FixReal" + key(d) + "BaseUMax", pct(b.usable.max()))
+
+    runs = pd.read_csv(REAL / "significance_runs.csv")
+    records = pd.read_csv(REAL / "significance_per_record.csv")
+    seeds = (42, 0, 1, 2, 3, 4, 5, 6, 7, 8)
+    for (d, m), g in runs.groupby(["dataset", "method"]):
+        check(set(g.seed) == set(seeds), f"{d}/{m}: all ten seeds present after the rerun")
+    for row in runs[runs.method.isin(BASELINES) & runs.dataset.isin(REAL_DATASETS)].itertuples():
+        sub = records[(records.dataset == row.dataset) & (records.method == row.method)
+                      & (records.seed == row.seed)]
+        check(len(sub) == row.n_records and abs(sub.usable.mean() - row.usable) < 1e-9,
+              f"{row.dataset}/{row.method}/{row.seed}: rerun seed rows agree")
+    obs = (j.flip_survives & j.actionable).groupby([j.dataset, j.method, j.record]).any()
+    canon = records[(records.seed == 42) & records.dataset.isin(REAL_DATASETS)
+                    & records.method.isin(BASELINES)].set_index(["dataset", "method", "record"])
+    obs = obs[obs.index.isin(canon.index)]
+    full = canon.usable.reindex(obs.index)
+    check(len(obs) > 0 and bool((obs == full.astype(bool)).all()),
+          "seed-42 rerun applicant outcomes reproduce the rerun main study")
+    for d in REAL_DATASETS:
+        for m in BASELINES:
+            r = runs[(runs.dataset == d) & (runs.method == m)]
+            name = "FixReal" + key(d, m)
+            macro(name + "SeedMean", pct(r.usable.mean()))
+            macro(name + "SeedMin", pct(r.usable.min()))
+            macro(name + "SeedMax", pct(r.usable.max()))
+    tests = []
+    for d in sorted(records.dataset.unique()):
+        sub = records[records.dataset == d]
+        ref = sub[sub.method == "cac"]
+        raw = []
+        for m in ("random", "wachter", "dice", "oracle", "mint"):
+            other = sub[sub.method == m]
+            r_ = ref[ref.seed == 42].set_index("record").usable.sort_index()
+            o_ = other[other.seed == 42].set_index("record").usable.sort_index()
+            check(r_.index.equals(o_.index), f"{d}/{m}: paired applicants agree (rerun)")
+            mc = significance.mcnemar(r_.to_numpy(), o_.to_numpy())
+            pair = ref.merge(other, on=["dataset", "seed", "record"], suffixes=("_r", "_o"),
+                             validate="one_to_one")
+            boot = significance.cluster_bootstrap_diff(
+                pair.usable_r.to_numpy(float), pair.usable_o.to_numpy(float),
+                pair.record.to_numpy())
+            raw.append({"dataset": d, "method": m, "n": mc.n_pairs, "b": mc.reference_only,
+                        "c": mc.other_only, "gap": boot.mean, "lo": boot.lo, "hi": boot.hi,
+                        "p_raw": mc.p_value})
+        for row, (_, adj, rej) in zip(raw, significance.holm_bonferroni(
+                [x["p_raw"] for x in raw])):
+            row.update(p_holm=adj, reject=rej)
+        tests.extend(raw)
+    tests = pd.DataFrame(tests)
+    tests.to_csv(ROOT / "paper" / "verification" / "fix_real_significance.csv", index=False)
+    macro("FixRealSignificantPairs", int(tests.reject.sum()))
+    macro("FixRealTestedPairs", len(tests))
+    bt = tests[tests.method.isin(BASELINES) & tests.dataset.isin(REAL_DATASETS)]
+    macro("FixRealBaseSignificantPairs", int(bt.reject.sum()))
+    macro("FixRealBaseTestedPairs", len(bt))
+    for r in bt.itertuples():
+        macro("FixReal" + key(r.dataset, r.method) + "Gap", sgn(100 * r.gap))
+        macro("FixReal" + key(r.dataset, r.method) + "Holm", pvalue(r.p_holm))
+
+
+# ------------------------------------------- HELOC under stricter action rules
+STRICT_VARIANTS = (("", "Original", STRESS_METHODS), ("_stress", "Stress", STRESS_METHODS),
+                   ("_graph", "Graph error", ("random", "dice", "mint", "cac", "cac_d", "cac_r")))
+
+
+def strict_fixed() -> None:
+    """HELOC twin worlds rerun with CAC_HELOC_STRICT_RULES=true, every method."""
+    rows = []
+    for tag, label, methods in STRICT_VARIANTS:
+        new = pd.read_csv(FIX / f"summary_strict{tag}.csv")
+        ref = pd.read_csv(FIX / f"summary{tag}.csv")
+        if tag == "":  # Prob. kept its pre-registered twin rows in summary_withprob
+            ref = pd.concat([ref, pd.read_csv(V2 / "twin" / "summary_withprob.csv")
+                             .query("method == 'prob'")], ignore_index=True)
+        tests = pd.read_csv(FIX / f"tests_strict{tag}.csv")
+        a = pd.read_csv(FIX / f"plans_heloc_strict{tag}.csv", low_memory=False)
+        b = pd.read_csv(FIX / f"plans_heloc{tag}.csv", low_memory=False)
+        same = (set(map(tuple, a[["world", "record"]].drop_duplicates().to_numpy()))
+                == set(map(tuple, b[["world", "record"]].drop_duplicates().to_numpy())))
+        check(same, f"strict{tag}: same HELOC applicants as under the paper's rules")
+        v = key(tag.strip("_") or "orig")
+        for m in methods:
+            r = new[(new.dataset == "heloc") & (new.method == m)].iloc[0]
+            o = ref[(ref.dataset == "heloc") & (ref.method == m)].iloc[0]
+            pre = r"\rowcolor{AccessPale} " if m == "cac_r" else ""
+            rows.append(pre + " & ".join([label, LABEL[m], pct(o.U_true), pct(r.U_true),
+                                          pct(o.first_works), pct(r.first_works)]) + r" \\")
+            name = "FixStrict" + v + key(m.replace("_", ""))
+            macro(name + "Utrue", pct(r.U_true))
+            macro(name + "First", pct(r.first_works))
+            macro(name + "UtruePaper", pct(o.U_true))
+        others = new[(new.dataset == "heloc") & (new.method != "cac_r")
+                     & new.method.isin(methods)]
+        base = others[others.method.isin(BASELINES)]
+        macro("FixStrict" + v + "BaseUtrueMin", pct(base.U_true.min()))
+        macro("FixStrict" + v + "BaseUtrueMax", pct(base.U_true.max()))
+        macro("FixStrict" + v + "OtherUtrueMax", pct(others.U_true.max()))
+        macro("FixStrict" + v + "OtherFirstMax", pct(others.first_works.max()))
+        t = tests[tests.dataset == "heloc"]
+        cr = new[(new.dataset == "heloc") & (new.method == "cac_r")].iloc[0]
+        check(cr.U_true > others.U_true.max() and cr.first_works > others.first_works.max(),
+              f"strict{tag}: CAC-R highest in true usability and first-plan success")
+        for metric, short in (("U_true", "Utrue"), ("first_works", "First")):
+            tm = t[t.metric == metric]
+            check(bool((tm.reject & (tm.gap > 0) & (tm.p_holm < 0.01)).all()),
+                  f"strict{tag}: CAC-R ahead of every method on {metric}, Holm p<0.01")
+            macro("FixStrict" + v + short + "Sig", int((tm.reject & (tm.gap > 0)).sum()))
+            macro("FixStrict" + v + short + "Tested", len(tm))
+            macro("FixStrict" + v + short + "HolmMax", pvalue(tm.p_holm.max()))
+        if tag == "":
+            w = new[(new.dataset == "heloc")].set_index("method").U_true
+            wo = ref[(ref.dataset == "heloc")].set_index("method").U_true
+            drop = (wo - w).reindex(list(methods))
+            check(drop.idxmax() == "wachter", "strict: Wachter loses the most true usability")
+        if tag != STRICT_VARIANTS[-1][0]:
+            rows.append(r"\addlinespace[3pt]")
+    table("strictfix", r"Worlds & Method & $U$ true & $U$ true strict & First & First strict",
+          rows, "llrrrr")
 
 
 # ------------------------------------------------------- G1 twin, G5, G13
@@ -542,6 +723,10 @@ def main() -> int:
     winner()
     if (FIX / "summary_graph.csv").exists():
         graph_worlds()
+    if (REAL / "headline.csv").exists():
+        real_fixed()
+    if (FIX / "summary_strict.csv").exists():
+        strict_fixed()
     figure()
     lines = ["% Generated by paper/build_fix_evidence.py; do not edit."]
     lines += [rf"\newcommand{{\{k}}}{{{v}}}" for k, v in sorted(MACROS.items())]

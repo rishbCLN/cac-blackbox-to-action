@@ -107,6 +107,12 @@ class Config(BaseSettings):
     #: of 10-11 Dec 2026 were made before this switch existed, i.e. with it off;
     #: ``CAC_BASELINES_RESPECT_ACTION_RULES=false`` reproduces them exactly.
     BASELINES_RESPECT_ACTION_RULES: bool = True
+    #: Stricter HELOC action rules (post-review sensitivity analysis, not
+    #: pre-registered): the counts of recent inquiries, recently opened accounts
+    #: and all accounts may only increase (only time lowers them), and
+    #: PercentTradesNeverDelq, a function of other features, may not be set
+    #: directly.  Off by default, which reproduces the v2 rules.
+    HELOC_STRICT_RULES: bool = False
 
     # ------------------------------------------------------------ evaluation
     #: Tolerance (in std-devs) for judging structural consistency of a CF.
