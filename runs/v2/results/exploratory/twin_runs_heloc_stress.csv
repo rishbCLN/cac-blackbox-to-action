@@ -1,0 +1,6 @@
+dataset,world,method,n_records,n_failed,wall_s
+heloc,0,probe,60,0,951.501134399994
+heloc,1,probe,60,0,1080.8712180000002
+heloc,2,probe,60,0,1115.980902299998
+heloc,3,probe,60,0,1061.8984981999965
+heloc,4,probe,60,0,1192.396778299997

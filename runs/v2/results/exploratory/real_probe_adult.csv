@@ -1,0 +1,2 @@
+dataset,method,n_records,coverage,validity,causal_validity,state_fidelity,actionability,usable,cost_mean,cost_ratio_median,plausibility_mean,n_queries_mean,n_failed,wall_s,lambda_ir
+adult,probe,500,1.0,1.0,1.0,1.0,0.972,0.972,0.12392833992058219,,5.451604545103363,2123558.642,0,9224.955453899995,1.0

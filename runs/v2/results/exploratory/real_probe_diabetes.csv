@@ -1,0 +1,2 @@
+dataset,method,n_records,coverage,validity,causal_validity,state_fidelity,actionability,usable,cost_mean,cost_ratio_median,plausibility_mean,n_queries_mean,n_failed,wall_s,lambda_ir
+diabetes,probe,69,1.0,1.0,1.0,0.9420289855072463,0.9420289855072463,0.9420289855072463,0.08579638527658551,,1.4637298772246685,719603.8695652174,0,199.29261340000085,1.0

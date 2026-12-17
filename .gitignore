@@ -64,7 +64,17 @@ Thumbs.db
 desktop.ini
 
 # v2 experiment outputs
-/runs/
+/runs/*
+# Keep the v2 results that every number in main.pdf comes from (for reviewers).
+!/runs/v2/
+/runs/v2/*
+!/runs/v2/results/
+!/runs/v2/models/
+/runs/v2/models/*
+!/runs/v2/models/metrics.json
+!/runs/v2/preregistration.sha256
+!/runs/v2/preregistration_twin.sha256
+/runs/v2/results/**/*.tmp
 
 # demo v2: rebuildable caches (python -m demo_v2.precompute)
 demo_v2/cache/ens_*.joblib

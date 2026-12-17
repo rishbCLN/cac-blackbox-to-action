@@ -1,0 +1,257 @@
+{
+  "0": {
+    "dataset": "adult",
+    "seed": 0,
+    "added": [
+      "occupation->workclass",
+      "marital_status->hours_per_week",
+      "marital_status->capital_loss",
+      "marital_status->occupation"
+    ],
+    "removed": [
+      "age->education",
+      "age->workclass"
+    ],
+    "roots": [
+      "age",
+      "education",
+      "gender"
+    ],
+    "n_real": 16000,
+    "n_expert_edges": 17,
+    "stress": false,
+    "confounded": [],
+    "n_train": 10000,
+    "auc": 0.9095386738958693,
+    "auc_shift": 0.9163562255500046,
+    "pos_rate": 0.1588,
+    "discovered": [
+      "gender->workclass",
+      "marital_status->occupation",
+      "marital_status->hours_per_week",
+      "occupation->workclass"
+    ],
+    "discovered_true": 3,
+    "search_edge_freq": {
+      "gender->workclass": 0.6,
+      "marital_status->hours_per_week": 1.0,
+      "marital_status->occupation": 0.8,
+      "marital_status->workclass": 0.2,
+      "occupation->capital_loss": 0.1,
+      "occupation->workclass": 1.0
+    },
+    "audit_edge_freq": {
+      "gender->workclass": 0.85,
+      "marital_status->capital_loss": 0.1,
+      "marital_status->hours_per_week": 1.0,
+      "marital_status->occupation": 0.6,
+      "marital_status->workclass": 0.05,
+      "occupation->capital_loss": 0.05,
+      "occupation->workclass": 1.0
+    },
+    "n_removed_true": 2,
+    "setup_s": 654.3569294999979
+  },
+  "1": {
+    "dataset": "adult",
+    "seed": 1,
+    "added": [
+      "occupation->workclass",
+      "gender->marital_status",
+      "education->marital_status",
+      "marital_status->occupation"
+    ],
+    "removed": [
+      "age->hours_per_week",
+      "capital_gain->capital_loss"
+    ],
+    "roots": [
+      "age",
+      "gender"
+    ],
+    "n_real": 16000,
+    "n_expert_edges": 17,
+    "stress": false,
+    "confounded": [],
+    "n_train": 10000,
+    "auc": 0.9218276153436581,
+    "auc_shift": 0.9171094057457694,
+    "pos_rate": 0.1607,
+    "discovered": [
+      "gender->marital_status",
+      "occupation->workclass"
+    ],
+    "discovered_true": 2,
+    "search_edge_freq": {
+      "gender->marital_status": 1.0,
+      "gender->workclass": 0.2,
+      "marital_status->occupation": 0.4,
+      "occupation->capital_loss": 0.1,
+      "occupation->workclass": 1.0
+    },
+    "audit_edge_freq": {
+      "gender->marital_status": 1.0,
+      "gender->workclass": 0.15,
+      "marital_status->occupation": 0.3,
+      "marital_status->workclass": 0.25,
+      "occupation->capital_loss": 0.15,
+      "occupation->workclass": 1.0
+    },
+    "n_removed_true": 2,
+    "setup_s": 654.9910241999969
+  },
+  "2": {
+    "dataset": "adult",
+    "seed": 2,
+    "added": [
+      "occupation->workclass",
+      "marital_status->hours_per_week",
+      "occupation->capital_loss",
+      "education->capital_loss"
+    ],
+    "removed": [
+      "age->education",
+      "age->occupation"
+    ],
+    "roots": [
+      "age",
+      "education",
+      "gender"
+    ],
+    "n_real": 16000,
+    "n_expert_edges": 17,
+    "stress": false,
+    "confounded": [],
+    "n_train": 10000,
+    "auc": 0.9088478814814814,
+    "auc_shift": 0.9086103703703703,
+    "pos_rate": 0.1543,
+    "discovered": [
+      "marital_status->hours_per_week",
+      "occupation->workclass"
+    ],
+    "discovered_true": 2,
+    "search_edge_freq": {
+      "gender->workclass": 0.5,
+      "marital_status->hours_per_week": 1.0,
+      "marital_status->workclass": 0.2,
+      "occupation->workclass": 1.0
+    },
+    "audit_edge_freq": {
+      "gender->workclass": 0.15,
+      "marital_status->hours_per_week": 1.0,
+      "occupation->capital_loss": 0.1,
+      "occupation->workclass": 1.0
+    },
+    "n_removed_true": 2,
+    "setup_s": 641.3548194999967
+  },
+  "3": {
+    "dataset": "adult",
+    "seed": 3,
+    "added": [
+      "occupation->workclass",
+      "gender->marital_status",
+      "marital_status->hours_per_week",
+      "education->marital_status"
+    ],
+    "removed": [
+      "education->capital_gain",
+      "occupation->capital_gain"
+    ],
+    "roots": [
+      "age",
+      "gender"
+    ],
+    "n_real": 16000,
+    "n_expert_edges": 17,
+    "stress": false,
+    "confounded": [],
+    "n_train": 10000,
+    "auc": 0.910274248840492,
+    "auc_shift": 0.9102964307320023,
+    "pos_rate": 0.1532,
+    "discovered": [
+      "gender->marital_status",
+      "gender->workclass",
+      "marital_status->hours_per_week",
+      "occupation->workclass"
+    ],
+    "discovered_true": 3,
+    "search_edge_freq": {
+      "education->marital_status": 0.2,
+      "gender->marital_status": 1.0,
+      "gender->workclass": 0.2,
+      "marital_status->hours_per_week": 1.0,
+      "marital_status->workclass": 0.4,
+      "occupation->capital_loss": 0.1,
+      "occupation->workclass": 1.0
+    },
+    "audit_edge_freq": {
+      "education->marital_status": 0.15,
+      "gender->marital_status": 1.0,
+      "gender->workclass": 0.1,
+      "marital_status->capital_loss": 0.05,
+      "marital_status->hours_per_week": 1.0,
+      "marital_status->workclass": 0.45,
+      "occupation->workclass": 1.0
+    },
+    "n_removed_true": 2,
+    "setup_s": 604.4060825999986
+  },
+  "4": {
+    "dataset": "adult",
+    "seed": 4,
+    "added": [
+      "occupation->workclass",
+      "occupation->capital_loss",
+      "education->capital_loss",
+      "marital_status->occupation"
+    ],
+    "removed": [
+      "education->occupation",
+      "occupation->capital_gain"
+    ],
+    "roots": [
+      "age",
+      "gender"
+    ],
+    "n_real": 16000,
+    "n_expert_edges": 17,
+    "stress": false,
+    "confounded": [],
+    "n_train": 10000,
+    "auc": 0.9173014492753623,
+    "auc_shift": 0.9221596837944666,
+    "pos_rate": 0.1422,
+    "discovered": [
+      "gender->workclass",
+      "marital_status->occupation",
+      "marital_status->hours_per_week",
+      "occupation->workclass"
+    ],
+    "discovered_true": 2,
+    "search_edge_freq": {
+      "gender->workclass": 1.0,
+      "marital_status->capital_gain": 0.3,
+      "marital_status->capital_loss": 0.1,
+      "marital_status->hours_per_week": 1.0,
+      "marital_status->occupation": 1.0,
+      "marital_status->workclass": 0.1,
+      "occupation->capital_loss": 0.1,
+      "occupation->workclass": 1.0
+    },
+    "audit_edge_freq": {
+      "education->marital_status": 0.1,
+      "gender->workclass": 0.95,
+      "marital_status->capital_gain": 0.15,
+      "marital_status->capital_loss": 0.05,
+      "marital_status->hours_per_week": 1.0,
+      "marital_status->occupation": 1.0,
+      "marital_status->workclass": 0.25,
+      "occupation->workclass": 1.0
+    },
+    "n_removed_true": 2,
+    "setup_s": 654.7006918000043
+  }
+}

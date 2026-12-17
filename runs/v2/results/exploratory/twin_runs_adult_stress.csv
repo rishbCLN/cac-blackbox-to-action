@@ -1,0 +1,6 @@
+dataset,world,method,n_records,n_failed,wall_s
+adult,0,probe,60,0,546.2476193999973
+adult,1,probe,60,0,581.8699290000004
+adult,2,probe,60,0,638.3034324999971
+adult,3,probe,60,0,626.6055991999965
+adult,4,probe,60,0,638.7826717999997

@@ -1,0 +1,2 @@
+dataset,method,n_records,coverage,validity,causal_validity,state_fidelity,actionability,usable,cost_mean,cost_ratio_median,plausibility_mean,n_queries_mean,n_failed,wall_s,lambda_ir
+german,probe,60,1.0,1.0,1.0,0.8666666666666667,0.7333333333333333,0.7166666666666667,0.03750744604043167,,1.2635537906156404,4553506.866666666,0,952.6904333999992,1.0

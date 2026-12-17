@@ -1,0 +1,5 @@
+dataset,world,method,n_records,n_failed,wall_s
+heloc,4,mint,60,0,135.39489160000812
+heloc,4,prob,60,0,246.5790444999875
+heloc,4,mint_m05,60,0,165.89053269999567
+heloc,4,prob_m05,60,0,286.3800842000055

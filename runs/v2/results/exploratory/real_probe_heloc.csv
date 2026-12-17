@@ -1,0 +1,2 @@
+dataset,method,n_records,coverage,validity,causal_validity,state_fidelity,actionability,usable,cost_mean,cost_ratio_median,plausibility_mean,n_queries_mean,n_failed,wall_s,lambda_ir
+heloc,probe,500,1.0,0.69,0.7,0.244,0.386,0.084,0.10091279312043036,,1.580275088247888,5062899.888,0,6704.619857500002,5.0

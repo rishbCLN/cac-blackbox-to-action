@@ -1,0 +1,5 @@
+Dataset,Nodes,Edges,Actionable,DAG,Target reachable,Edges supported,Edges unsupported,Independencies upheld,Warnings
+adult,10,25,7,yes,yes,17/25,1,19/35,11
+german,16,37,11,yes,yes,17/37,20,85/138,20
+heloc,13,28,8,yes,yes,18/28,3,40/75,13
+diabetes,9,17,3,yes,yes,15/17,2,27/27,2

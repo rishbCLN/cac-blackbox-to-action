@@ -1,0 +1,614 @@
+{
+  "adult": {
+    "dataset": "adult",
+    "budget": 11.22208,
+    "max_actions": 3,
+    "infinite_cost": 1000000.0,
+    "n_features": 9,
+    "n_actionable": 7,
+    "features": {
+      "age": {
+        "function": "constant(10)",
+        "cost_label": "infinite",
+        "weight": 10.0,
+        "max_raw": 10.0,
+        "weighted_max": 100.0,
+        "actionable": false,
+        "monotone": "increase",
+        "bounds": [
+          17.0,
+          90.0
+        ]
+      },
+      "education": {
+        "function": "ladder(16 levels, total 7.25)",
+        "cost_label": "high",
+        "weight": 0.6,
+        "max_raw": 7.25,
+        "weighted_max": 4.35,
+        "actionable": true,
+        "monotone": "increase",
+        "bounds": [
+          0.0,
+          15.0
+        ]
+      },
+      "occupation": {
+        "function": "switch(15 levels, entry 0.2-2)",
+        "cost_label": "high",
+        "weight": 0.6,
+        "max_raw": 2.0,
+        "weighted_max": 1.2,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          14.0
+        ]
+      },
+      "hours_per_week": {
+        "function": "piecewise(0-40@0.01, 40-60@0.03, 60-99@0.1)",
+        "cost_label": "medium",
+        "weight": 0.3,
+        "max_raw": 4.890000000000001,
+        "weighted_max": 1.467,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          1.0,
+          99.0
+        ]
+      },
+      "marital_status": {
+        "function": "constant(5)",
+        "cost_label": "very_high",
+        "weight": 0.85,
+        "max_raw": 5.0,
+        "weighted_max": 4.25,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          6.0
+        ]
+      },
+      "gender": {
+        "function": "constant(10)",
+        "cost_label": "infinite",
+        "weight": 10.0,
+        "max_raw": 10.0,
+        "weighted_max": 100.0,
+        "actionable": false,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          1.0
+        ]
+      },
+      "workclass": {
+        "function": "switch(9 levels, entry 0.15-2)",
+        "cost_label": "high",
+        "weight": 0.6,
+        "max_raw": 2.0,
+        "weighted_max": 1.2,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          8.0
+        ]
+      },
+      "capital_gain": {
+        "function": "piecewise(0-5000@0.0001, 5000-20000@6e-05, 20000-99999@2e-05)",
+        "cost_label": "high",
+        "weight": 0.6,
+        "max_raw": 2.99998,
+        "weighted_max": 1.799988,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          99999.0
+        ]
+      },
+      "capital_loss": {
+        "function": "piecewise(0-1000@0.0004, 1000-4356@0.0008)",
+        "cost_label": "very_high",
+        "weight": 0.85,
+        "max_raw": 3.0848,
+        "weighted_max": 2.62208,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          4356.0
+        ]
+      }
+    }
+  },
+  "german": {
+    "dataset": "german",
+    "budget": 6.12,
+    "max_actions": 3,
+    "infinite_cost": 1000000.0,
+    "n_features": 15,
+    "n_actionable": 11,
+    "features": {
+      "age": {
+        "function": "constant(10)",
+        "cost_label": "infinite",
+        "weight": 10.0,
+        "max_raw": 10.0,
+        "weighted_max": 100.0,
+        "actionable": false,
+        "monotone": "increase",
+        "bounds": [
+          18.0,
+          80.0
+        ]
+      },
+      "sex": {
+        "function": "constant(10)",
+        "cost_label": "infinite",
+        "weight": 10.0,
+        "max_raw": 10.0,
+        "weighted_max": 100.0,
+        "actionable": false,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          1.0
+        ]
+      },
+      "num_dependents": {
+        "function": "constant(10)",
+        "cost_label": "infinite",
+        "weight": 10.0,
+        "max_raw": 10.0,
+        "weighted_max": 100.0,
+        "actionable": false,
+        "monotone": "any",
+        "bounds": [
+          1.0,
+          2.0
+        ]
+      },
+      "credit_history": {
+        "function": "constant(10)",
+        "cost_label": "infinite",
+        "weight": 10.0,
+        "max_raw": 10.0,
+        "weighted_max": 100.0,
+        "actionable": false,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          4.0
+        ]
+      },
+      "existing_credits": {
+        "function": "linear(0.3/unit)",
+        "cost_label": "medium",
+        "weight": 0.3,
+        "max_raw": 0.8999999999999999,
+        "weighted_max": 0.26999999999999996,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          1.0,
+          4.0
+        ]
+      },
+      "employment_since": {
+        "function": "ladder(5 levels, total 3.4)",
+        "cost_label": "high",
+        "weight": 0.6,
+        "max_raw": 3.4,
+        "weighted_max": 2.04,
+        "actionable": true,
+        "monotone": "increase",
+        "bounds": [
+          0.0,
+          4.0
+        ]
+      },
+      "job": {
+        "function": "ladder(4 levels, total 3.6)",
+        "cost_label": "high",
+        "weight": 0.6,
+        "max_raw": 3.6,
+        "weighted_max": 2.16,
+        "actionable": true,
+        "monotone": "increase",
+        "bounds": [
+          0.0,
+          3.0
+        ]
+      },
+      "savings_status": {
+        "function": "ladder(5 levels, total 2; up=1, down=0.15)",
+        "cost_label": "medium",
+        "weight": 0.3,
+        "max_raw": 2.0,
+        "weighted_max": 0.6,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          4.0
+        ]
+      },
+      "checking_status": {
+        "function": "ladder(4 levels, total 1; up=1, down=0.15)",
+        "cost_label": "medium",
+        "weight": 0.3,
+        "max_raw": 1.0,
+        "weighted_max": 0.3,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          3.0
+        ]
+      },
+      "property_magnitude": {
+        "function": "ladder(4 levels, total 3.2; up=1, down=0.2)",
+        "cost_label": "high",
+        "weight": 0.6,
+        "max_raw": 3.2,
+        "weighted_max": 1.92,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          3.0
+        ]
+      },
+      "housing": {
+        "function": "switch(3 levels, entry 0.2-2)",
+        "cost_label": "high",
+        "weight": 0.6,
+        "max_raw": 2.0,
+        "weighted_max": 1.2,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          2.0
+        ]
+      },
+      "purpose": {
+        "function": "switch(11 levels, entry 0.1-0.45)",
+        "cost_label": "low",
+        "weight": 0.1,
+        "max_raw": 0.45,
+        "weighted_max": 0.045000000000000005,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          10.0
+        ]
+      },
+      "credit_amount": {
+        "function": "piecewise(250-5000@0.00015, 5000-20000@5e-05; up=0.3, down=1)",
+        "cost_label": "low",
+        "weight": 0.1,
+        "max_raw": 1.4625,
+        "weighted_max": 0.14625,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          250.0,
+          20000.0
+        ]
+      },
+      "duration": {
+        "function": "linear(0.012/unit)",
+        "cost_label": "low",
+        "weight": 0.1,
+        "max_raw": 0.8160000000000001,
+        "weighted_max": 0.0816,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          4.0,
+          72.0
+        ]
+      },
+      "installment_rate": {
+        "function": "linear(0.35/unit)",
+        "cost_label": "low",
+        "weight": 0.1,
+        "max_raw": 1.0499999999999998,
+        "weighted_max": 0.10499999999999998,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          1.0,
+          4.0
+        ]
+      }
+    }
+  },
+  "heloc": {
+    "dataset": "heloc",
+    "budget": 6.285,
+    "max_actions": 3,
+    "infinite_cost": 1000000.0,
+    "n_features": 12,
+    "n_actionable": 8,
+    "features": {
+      "ExternalRiskEstimate": {
+        "function": "constant(10)",
+        "cost_label": "infinite",
+        "weight": 10.0,
+        "max_raw": 10.0,
+        "weighted_max": 100.0,
+        "actionable": false,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          100.0
+        ]
+      },
+      "MSinceOldestTradeOpen": {
+        "function": "linear(0.005/unit)",
+        "cost_label": "very_high",
+        "weight": 0.85,
+        "max_raw": 4.5,
+        "weighted_max": 3.8249999999999997,
+        "actionable": true,
+        "monotone": "increase",
+        "bounds": [
+          0.0,
+          900.0
+        ]
+      },
+      "AverageMInFile": {
+        "function": "constant(10)",
+        "cost_label": "infinite",
+        "weight": 10.0,
+        "max_raw": 10.0,
+        "weighted_max": 100.0,
+        "actionable": false,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          400.0
+        ]
+      },
+      "NumSatisfactoryTrades": {
+        "function": "piecewise(0-10@0.1, 10-30@0.05, 30-80@0.02)",
+        "cost_label": "medium",
+        "weight": 0.3,
+        "max_raw": 3.0,
+        "weighted_max": 0.8999999999999999,
+        "actionable": true,
+        "monotone": "increase",
+        "bounds": [
+          0.0,
+          80.0
+        ]
+      },
+      "PercentTradesNeverDelq": {
+        "function": "piecewise(0-80@0.01, 80-95@0.04, 95-100@0.12)",
+        "cost_label": "high",
+        "weight": 0.6,
+        "max_raw": 2.0,
+        "weighted_max": 1.2,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          100.0
+        ]
+      },
+      "MaxDelqEver": {
+        "function": "constant(10)",
+        "cost_label": "infinite",
+        "weight": 10.0,
+        "max_raw": 10.0,
+        "weighted_max": 100.0,
+        "actionable": false,
+        "monotone": "any",
+        "bounds": [
+          1.0,
+          9.0
+        ]
+      },
+      "NumTotalTrades": {
+        "function": "linear(0.03/unit, up=1, down=0.6)",
+        "cost_label": "medium",
+        "weight": 0.3,
+        "max_raw": 3.3,
+        "weighted_max": 0.9899999999999999,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          110.0
+        ]
+      },
+      "NumTradesOpeninLast12M": {
+        "function": "linear(0.05/unit)",
+        "cost_label": "low",
+        "weight": 0.1,
+        "max_raw": 1.0,
+        "weighted_max": 0.1,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          20.0
+        ]
+      },
+      "NumInqLast6M": {
+        "function": "linear(0.02/unit, up=0.4, down=1)",
+        "cost_label": "low",
+        "weight": 0.1,
+        "max_raw": 1.4000000000000001,
+        "weighted_max": 0.14,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          70.0
+        ]
+      },
+      "NetFractionRevolvingBurden": {
+        "function": "linear(0.01/unit, up=0.25, down=1)",
+        "cost_label": "medium",
+        "weight": 0.3,
+        "max_raw": 2.4,
+        "weighted_max": 0.72,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          240.0
+        ]
+      },
+      "NumRevolvingTradesWBalance": {
+        "function": "linear(0.12/unit, up=0.3, down=1)",
+        "cost_label": "medium",
+        "weight": 0.3,
+        "max_raw": 4.2,
+        "weighted_max": 1.26,
+        "actionable": true,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          35.0
+        ]
+      },
+      "PercentTradesWBalance": {
+        "function": "constant(10)",
+        "cost_label": "infinite",
+        "weight": 10.0,
+        "max_raw": 10.0,
+        "weighted_max": 100.0,
+        "actionable": false,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          100.0
+        ]
+      }
+    }
+  },
+  "diabetes": {
+    "dataset": "diabetes",
+    "budget": 5.925199999999999,
+    "max_actions": 3,
+    "infinite_cost": 1000000.0,
+    "n_features": 8,
+    "n_actionable": 3,
+    "features": {
+      "Pregnancies": {
+        "function": "constant(10)",
+        "cost_label": "infinite",
+        "weight": 10.0,
+        "max_raw": 10.0,
+        "weighted_max": 100.0,
+        "actionable": false,
+        "monotone": "any",
+        "bounds": [
+          0.0,
+          20.0
+        ]
+      },
+      "Glucose": {
+        "function": "piecewise(40-100@0.04, 100-140@0.014, 140-200@0.008; up=0.15, down=1)",
+        "cost_label": "medium",
+        "weight": 0.3,
+        "max_raw": 3.44,
+        "weighted_max": 1.032,
+        "actionable": true,
+        "monotone": "decrease",
+        "bounds": [
+          40.0,
+          200.0
+        ]
+      },
+      "BloodPressure": {
+        "function": "piecewise(24-70@0.03, 70-90@0.01, 90-122@0.006; up=0.15, down=1)",
+        "cost_label": "low",
+        "weight": 0.1,
+        "max_raw": 1.7719999999999998,
+        "weighted_max": 0.1772,
+        "actionable": true,
+        "monotone": "decrease",
+        "bounds": [
+          24.0,
+          122.0
+        ]
+      },
+      "SkinThickness": {
+        "function": "constant(10)",
+        "cost_label": "infinite",
+        "weight": 10.0,
+        "max_raw": 10.0,
+        "weighted_max": 100.0,
+        "actionable": false,
+        "monotone": "any",
+        "bounds": [
+          7.0,
+          99.0
+        ]
+      },
+      "Insulin": {
+        "function": "constant(10)",
+        "cost_label": "infinite",
+        "weight": 10.0,
+        "max_raw": 10.0,
+        "weighted_max": 100.0,
+        "actionable": false,
+        "monotone": "any",
+        "bounds": [
+          14.0,
+          846.0
+        ]
+      },
+      "BMI": {
+        "function": "piecewise(18-25@0.5, 25-32@0.16, 32-68@0.09; up=0.2, down=1)",
+        "cost_label": "high",
+        "weight": 0.6,
+        "max_raw": 7.859999999999999,
+        "weighted_max": 4.715999999999999,
+        "actionable": true,
+        "monotone": "decrease",
+        "bounds": [
+          18.0,
+          68.0
+        ]
+      },
+      "DiabetesPedigreeFunction": {
+        "function": "constant(10)",
+        "cost_label": "infinite",
+        "weight": 10.0,
+        "max_raw": 10.0,
+        "weighted_max": 100.0,
+        "actionable": false,
+        "monotone": "any",
+        "bounds": [
+          0.05,
+          2.5
+        ]
+      },
+      "Age": {
+        "function": "constant(10)",
+        "cost_label": "infinite",
+        "weight": 10.0,
+        "max_raw": 10.0,
+        "weighted_max": 100.0,
+        "actionable": false,
+        "monotone": "increase",
+        "bounds": [
+          21.0,
+          81.0
+        ]
+      }
+    }
+  }
+}

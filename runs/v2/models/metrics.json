@@ -1,0 +1,744 @@
+{
+  "xgb_adult": {
+    "dataset": "adult",
+    "model_type": "xgb",
+    "path": "runs\\v2\\models\\xgb_adult.joblib",
+    "n_features": 9,
+    "feature_names": [
+      "age",
+      "education",
+      "occupation",
+      "hours_per_week",
+      "marital_status",
+      "gender",
+      "workclass",
+      "capital_gain",
+      "capital_loss"
+    ],
+    "target_auc": 0.9,
+    "meets_target": true,
+    "tuned_params": {
+      "subsample": 1.0,
+      "reg_lambda": 0.5,
+      "n_estimators": 800,
+      "min_child_weight": 1,
+      "max_depth": 6,
+      "learning_rate": 0.03,
+      "gamma": 0.5,
+      "colsample_bytree": 0.6
+    },
+    "model_selection": {
+      "uses_test_split": false,
+      "n_iter": 50,
+      "cv_folds": 3,
+      "cv_auc_default": 0.9135422401996717,
+      "cv_auc_tuned": 0.9157622498438971,
+      "kept": "tuned"
+    },
+    "test": {
+      "accuracy": 0.856,
+      "precision": 0.7889022919179735,
+      "recall": 0.6199052132701421,
+      "f1": 0.6942675159235668,
+      "roc_auc": 0.9215495779657061,
+      "average_precision": 0.8318781501466248,
+      "brier": 0.09585808512720675,
+      "confusion_matrix": {
+        "tn": 2770,
+        "fp": 175,
+        "fn": 401,
+        "tp": 654
+      },
+      "n": 4000,
+      "positive_rate": 0.26375
+    },
+    "train": {
+      "accuracy": 0.871875,
+      "precision": 0.8134026574234546,
+      "recall": 0.6672985781990521,
+      "f1": 0.7331424108305129,
+      "roc_auc": 0.9360882067766879,
+      "average_precision": 0.8608574043864294,
+      "brier": 0.08745312035103456,
+      "confusion_matrix": {
+        "tn": 11134,
+        "fp": 646,
+        "fn": 1404,
+        "tp": 2816
+      },
+      "n": 16000,
+      "positive_rate": 0.26375
+    },
+    "is_synthetic_data": false,
+    "random_state": 42,
+    "trained_at": "2026-12-10T15:44:06+00:00"
+  },
+  "mlp_adult": {
+    "dataset": "adult",
+    "model_type": "mlp",
+    "path": "runs\\v2\\models\\mlp_adult.joblib",
+    "n_features": 9,
+    "feature_names": [
+      "age",
+      "education",
+      "occupation",
+      "hours_per_week",
+      "marital_status",
+      "gender",
+      "workclass",
+      "capital_gain",
+      "capital_loss"
+    ],
+    "target_auc": 0.9,
+    "meets_target": false,
+    "tuned_params": {
+      "max_iter": 300,
+      "learning_rate_init": 0.01,
+      "hidden_layer_sizes": [
+        128,
+        64
+      ],
+      "alpha": 0.001
+    },
+    "model_selection": {
+      "uses_test_split": false,
+      "n_iter": 50,
+      "cv_folds": 3,
+      "cv_auc_default": 0.8869762422538159,
+      "cv_auc_tuned": 0.8924981795867991,
+      "kept": "tuned"
+    },
+    "test": {
+      "accuracy": 0.83925,
+      "precision": 0.7717678100263852,
+      "recall": 0.5545023696682464,
+      "f1": 0.6453392167677882,
+      "roc_auc": 0.8981778096058063,
+      "average_precision": 0.7791908530762012,
+      "brier": 0.10953141400620342,
+      "confusion_matrix": {
+        "tn": 2772,
+        "fp": 173,
+        "fn": 470,
+        "tp": 585
+      },
+      "n": 4000,
+      "positive_rate": 0.26375
+    },
+    "train": {
+      "accuracy": 0.8394375,
+      "precision": 0.7608214849921011,
+      "recall": 0.5706161137440758,
+      "f1": 0.6521327014218009,
+      "roc_auc": 0.8994393461485851,
+      "average_precision": 0.7866856976070853,
+      "brier": 0.10878287900818245,
+      "confusion_matrix": {
+        "tn": 11023,
+        "fp": 757,
+        "fn": 1812,
+        "tp": 2408
+      },
+      "n": 16000,
+      "positive_rate": 0.26375
+    },
+    "is_synthetic_data": false,
+    "random_state": 42,
+    "trained_at": "2026-12-10T15:46:52+00:00"
+  },
+  "xgb_german": {
+    "dataset": "german",
+    "model_type": "xgb",
+    "path": "runs\\v2\\models\\xgb_german.joblib",
+    "n_features": 15,
+    "feature_names": [
+      "age",
+      "sex",
+      "num_dependents",
+      "credit_history",
+      "existing_credits",
+      "employment_since",
+      "job",
+      "savings_status",
+      "checking_status",
+      "property_magnitude",
+      "housing",
+      "purpose",
+      "credit_amount",
+      "duration",
+      "installment_rate"
+    ],
+    "target_auc": 0.75,
+    "meets_target": true,
+    "tuned_params": {
+      "subsample": 1.0,
+      "reg_lambda": 0.5,
+      "n_estimators": 500,
+      "min_child_weight": 5,
+      "max_depth": 3,
+      "learning_rate": 0.1,
+      "gamma": 0.5,
+      "colsample_bytree": 0.6
+    },
+    "model_selection": {
+      "uses_test_split": false,
+      "n_iter": 50,
+      "cv_folds": 3,
+      "cv_auc_default": 0.748239669951476,
+      "cv_auc_tuned": 0.773285985050911,
+      "kept": "tuned"
+    },
+    "test": {
+      "accuracy": 0.78,
+      "precision": 0.8,
+      "recall": 0.9142857142857143,
+      "f1": 0.8533333333333334,
+      "roc_auc": 0.7962962962962963,
+      "average_precision": 0.8786254967752082,
+      "brier": 0.15859552940489927,
+      "confusion_matrix": {
+        "tn": 42,
+        "fp": 48,
+        "fn": 18,
+        "tp": 192
+      },
+      "n": 300,
+      "positive_rate": 0.7
+    },
+    "train": {
+      "accuracy": 0.8628571428571429,
+      "precision": 0.8621323529411765,
+      "recall": 0.9571428571428572,
+      "f1": 0.90715667311412,
+      "roc_auc": 0.9257434402332362,
+      "average_precision": 0.9628736836145979,
+      "brier": 0.10909060651866899,
+      "confusion_matrix": {
+        "tn": 135,
+        "fp": 75,
+        "fn": 21,
+        "tp": 469
+      },
+      "n": 700,
+      "positive_rate": 0.7
+    },
+    "is_synthetic_data": false,
+    "random_state": 42,
+    "trained_at": "2026-12-10T15:46:56+00:00"
+  },
+  "mlp_german": {
+    "dataset": "german",
+    "model_type": "mlp",
+    "path": "runs\\v2\\models\\mlp_german.joblib",
+    "n_features": 15,
+    "feature_names": [
+      "age",
+      "sex",
+      "num_dependents",
+      "credit_history",
+      "existing_credits",
+      "employment_since",
+      "job",
+      "savings_status",
+      "checking_status",
+      "property_magnitude",
+      "housing",
+      "purpose",
+      "credit_amount",
+      "duration",
+      "installment_rate"
+    ],
+    "target_auc": 0.75,
+    "meets_target": false,
+    "tuned_params": {
+      "max_iter": 600,
+      "learning_rate_init": 0.001,
+      "hidden_layer_sizes": [
+        32,
+        16
+      ],
+      "alpha": 0.0001
+    },
+    "model_selection": {
+      "uses_test_split": false,
+      "n_iter": 50,
+      "cv_folds": 3,
+      "cv_auc_default": 0.66329261167283,
+      "cv_auc_tuned": 0.6919290595184654,
+      "kept": "tuned"
+    },
+    "test": {
+      "accuracy": 0.72,
+      "precision": 0.7647058823529411,
+      "recall": 0.8666666666666667,
+      "f1": 0.8125,
+      "roc_auc": 0.7125925925925927,
+      "average_precision": 0.8418361681956474,
+      "brier": 0.19754133421012723,
+      "confusion_matrix": {
+        "tn": 34,
+        "fp": 56,
+        "fn": 28,
+        "tp": 182
+      },
+      "n": 300,
+      "positive_rate": 0.7
+    },
+    "train": {
+      "accuracy": 0.8085714285714286,
+      "precision": 0.8296296296296296,
+      "recall": 0.9142857142857143,
+      "f1": 0.8699029126213592,
+      "roc_auc": 0.856793002915452,
+      "average_precision": 0.9298501422121777,
+      "brier": 0.135523864139775,
+      "confusion_matrix": {
+        "tn": 118,
+        "fp": 92,
+        "fn": 42,
+        "tp": 448
+      },
+      "n": 700,
+      "positive_rate": 0.7
+    },
+    "is_synthetic_data": false,
+    "random_state": 42,
+    "trained_at": "2026-12-10T15:47:24+00:00"
+  },
+  "xgb_heloc": {
+    "dataset": "heloc",
+    "model_type": "xgb",
+    "path": "runs\\v2\\models\\xgb_heloc.joblib",
+    "n_features": 12,
+    "feature_names": [
+      "ExternalRiskEstimate",
+      "MSinceOldestTradeOpen",
+      "AverageMInFile",
+      "NumSatisfactoryTrades",
+      "PercentTradesNeverDelq",
+      "MaxDelqEver",
+      "NumTotalTrades",
+      "NumTradesOpeninLast12M",
+      "NumInqLast6M",
+      "NetFractionRevolvingBurden",
+      "NumRevolvingTradesWBalance",
+      "PercentTradesWBalance"
+    ],
+    "target_auc": 0.75,
+    "meets_target": true,
+    "tuned_params": {
+      "subsample": 0.8,
+      "reg_lambda": 2.0,
+      "n_estimators": 200,
+      "min_child_weight": 5,
+      "max_depth": 3,
+      "learning_rate": 0.03,
+      "gamma": 0.5,
+      "colsample_bytree": 0.8
+    },
+    "model_selection": {
+      "uses_test_split": false,
+      "n_iter": 50,
+      "cv_folds": 3,
+      "cv_auc_default": 0.7733268079745046,
+      "cv_auc_tuned": 0.7914606878638738,
+      "kept": "tuned"
+    },
+    "test": {
+      "accuracy": 0.7356962025316456,
+      "precision": 0.7277599142550911,
+      "recall": 0.7170010559662091,
+      "f1": 0.7223404255319149,
+      "roc_auc": 0.8030140233956093,
+      "average_precision": 0.7823259940688896,
+      "brier": 0.18020313674783062,
+      "confusion_matrix": {
+        "tn": 774,
+        "fp": 254,
+        "fn": 268,
+        "tp": 679
+      },
+      "n": 1975,
+      "positive_rate": 0.479493670886076
+    },
+    "train": {
+      "accuracy": 0.7368287740628167,
+      "precision": 0.7380289532293987,
+      "recall": 0.6998416050686378,
+      "f1": 0.7184281842818429,
+      "roc_auc": 0.8146757132398833,
+      "average_precision": 0.7979468060383549,
+      "brier": 0.17604716977185658,
+      "confusion_matrix": {
+        "tn": 3167,
+        "fp": 941,
+        "fn": 1137,
+        "tp": 2651
+      },
+      "n": 7896,
+      "positive_rate": 0.4797365754812563
+    },
+    "is_synthetic_data": false,
+    "random_state": 42,
+    "trained_at": "2026-12-10T15:47:39+00:00"
+  },
+  "mlp_heloc": {
+    "dataset": "heloc",
+    "model_type": "mlp",
+    "path": "runs\\v2\\models\\mlp_heloc.joblib",
+    "n_features": 12,
+    "feature_names": [
+      "ExternalRiskEstimate",
+      "MSinceOldestTradeOpen",
+      "AverageMInFile",
+      "NumSatisfactoryTrades",
+      "PercentTradesNeverDelq",
+      "MaxDelqEver",
+      "NumTotalTrades",
+      "NumTradesOpeninLast12M",
+      "NumInqLast6M",
+      "NetFractionRevolvingBurden",
+      "NumRevolvingTradesWBalance",
+      "PercentTradesWBalance"
+    ],
+    "target_auc": 0.75,
+    "meets_target": true,
+    "tuned_params": {
+      "max_iter": 300,
+      "learning_rate_init": 0.001,
+      "hidden_layer_sizes": [
+        64
+      ],
+      "alpha": 0.0001
+    },
+    "model_selection": {
+      "uses_test_split": false,
+      "n_iter": 50,
+      "cv_folds": 3,
+      "cv_auc_default": 0.7266773612813497,
+      "cv_auc_tuned": 0.7774570749171619,
+      "kept": "tuned"
+    },
+    "test": {
+      "accuracy": 0.7326582278481013,
+      "precision": 0.7284623773173392,
+      "recall": 0.7053854276663146,
+      "f1": 0.7167381974248928,
+      "roc_auc": 0.8032430899954391,
+      "average_precision": 0.7828401302688004,
+      "brier": 0.18069929494888828,
+      "confusion_matrix": {
+        "tn": 779,
+        "fp": 249,
+        "fn": 279,
+        "tp": 668
+      },
+      "n": 1975,
+      "positive_rate": 0.479493670886076
+    },
+    "train": {
+      "accuracy": 0.7549392097264438,
+      "precision": 0.7548830811554332,
+      "recall": 0.7243928194297783,
+      "f1": 0.7393237235619022,
+      "roc_auc": 0.8312986662128857,
+      "average_precision": 0.813421643895372,
+      "brier": 0.16741721843061386,
+      "confusion_matrix": {
+        "tn": 3217,
+        "fp": 891,
+        "fn": 1044,
+        "tp": 2744
+      },
+      "n": 7896,
+      "positive_rate": 0.4797365754812563
+    },
+    "is_synthetic_data": false,
+    "random_state": 42,
+    "trained_at": "2026-12-10T15:51:50+00:00"
+  },
+  "xgb_diabetes": {
+    "dataset": "diabetes",
+    "model_type": "xgb",
+    "path": "runs\\v2\\models\\xgb_diabetes.joblib",
+    "n_features": 8,
+    "feature_names": [
+      "Pregnancies",
+      "Glucose",
+      "BloodPressure",
+      "SkinThickness",
+      "Insulin",
+      "BMI",
+      "DiabetesPedigreeFunction",
+      "Age"
+    ],
+    "target_auc": 0.8,
+    "meets_target": true,
+    "tuned_params": {
+      "subsample": 0.8,
+      "reg_lambda": 2.0,
+      "n_estimators": 200,
+      "min_child_weight": 5,
+      "max_depth": 3,
+      "learning_rate": 0.03,
+      "gamma": 0.5,
+      "colsample_bytree": 0.8
+    },
+    "model_selection": {
+      "uses_test_split": false,
+      "n_iter": 50,
+      "cv_folds": 3,
+      "cv_auc_default": 0.8215946085801481,
+      "cv_auc_tuned": 0.837244430681583,
+      "kept": "tuned"
+    },
+    "test": {
+      "accuracy": 0.7748917748917749,
+      "precision": 0.8024691358024691,
+      "recall": 0.8666666666666667,
+      "f1": 0.8333333333333334,
+      "roc_auc": 0.8358847736625513,
+      "average_precision": 0.897856228907741,
+      "brier": 0.1540279313137572,
+      "confusion_matrix": {
+        "tn": 49,
+        "fp": 32,
+        "fn": 20,
+        "tp": 130
+      },
+      "n": 231,
+      "positive_rate": 0.6493506493506493
+    },
+    "train": {
+      "accuracy": 0.8547486033519553,
+      "precision": 0.8655913978494624,
+      "recall": 0.92,
+      "f1": 0.8919667590027701,
+      "roc_auc": 0.9247517188693658,
+      "average_precision": 0.9603770487417707,
+      "brier": 0.11003054710481092,
+      "confusion_matrix": {
+        "tn": 137,
+        "fp": 50,
+        "fn": 28,
+        "tp": 322
+      },
+      "n": 537,
+      "positive_rate": 0.6517690875232774
+    },
+    "is_synthetic_data": false,
+    "random_state": 42,
+    "trained_at": "2026-12-10T15:51:54+00:00"
+  },
+  "mlp_diabetes": {
+    "dataset": "diabetes",
+    "model_type": "mlp",
+    "path": "runs\\v2\\models\\mlp_diabetes.joblib",
+    "n_features": 8,
+    "feature_names": [
+      "Pregnancies",
+      "Glucose",
+      "BloodPressure",
+      "SkinThickness",
+      "Insulin",
+      "BMI",
+      "DiabetesPedigreeFunction",
+      "Age"
+    ],
+    "target_auc": 0.8,
+    "meets_target": true,
+    "tuned_params": {
+      "max_iter": 300,
+      "learning_rate_init": 0.001,
+      "hidden_layer_sizes": [
+        64
+      ],
+      "alpha": 0.0001
+    },
+    "model_selection": {
+      "uses_test_split": false,
+      "n_iter": 50,
+      "cv_folds": 3,
+      "cv_auc_default": 0.8419259539949197,
+      "cv_auc_tuned": 0.85639348292296,
+      "kept": "tuned"
+    },
+    "test": {
+      "accuracy": 0.7142857142857143,
+      "precision": 0.7560975609756098,
+      "recall": 0.8266666666666667,
+      "f1": 0.7898089171974523,
+      "roc_auc": 0.8158024691358025,
+      "average_precision": 0.8945420649480584,
+      "brier": 0.1685242472472803,
+      "confusion_matrix": {
+        "tn": 41,
+        "fp": 40,
+        "fn": 26,
+        "tp": 124
+      },
+      "n": 231,
+      "positive_rate": 0.6493506493506493
+    },
+    "train": {
+      "accuracy": 0.8007448789571695,
+      "precision": 0.8107416879795396,
+      "recall": 0.9057142857142857,
+      "f1": 0.8556005398110661,
+      "roc_auc": 0.8820320855614974,
+      "average_precision": 0.9358638890604148,
+      "brier": 0.13201515912532677,
+      "confusion_matrix": {
+        "tn": 113,
+        "fp": 74,
+        "fn": 33,
+        "tp": 317
+      },
+      "n": 537,
+      "positive_rate": 0.6517690875232774
+    },
+    "is_synthetic_data": false,
+    "random_state": 42,
+    "trained_at": "2026-12-10T15:52:07+00:00"
+  },
+  "xgb_synth_reach": {
+    "dataset": "synth_reach",
+    "model_type": "xgb",
+    "path": "runs\\v2\\models\\xgb_synth_reach.joblib",
+    "n_features": 5,
+    "feature_names": [
+      "age",
+      "experience",
+      "training",
+      "income",
+      "savings"
+    ],
+    "target_auc": 0.75,
+    "meets_target": true,
+    "tuned_params": {
+      "subsample": 1.0,
+      "reg_lambda": 2.0,
+      "n_estimators": 300,
+      "min_child_weight": 3,
+      "max_depth": 2,
+      "learning_rate": 0.03,
+      "gamma": 0.0,
+      "colsample_bytree": 1.0
+    },
+    "model_selection": {
+      "uses_test_split": false,
+      "n_iter": 50,
+      "cv_folds": 3,
+      "cv_auc_default": 0.9793133084049938,
+      "cv_auc_tuned": 0.9833736097366129,
+      "kept": "tuned"
+    },
+    "test": {
+      "accuracy": 0.9275,
+      "precision": 0.9225352112676056,
+      "recall": 0.9241622574955908,
+      "f1": 0.9233480176211454,
+      "roc_auc": 0.9836324325529171,
+      "average_precision": 0.98224913052558,
+      "brier": 0.05124284114303925,
+      "confusion_matrix": {
+        "tn": 589,
+        "fp": 44,
+        "fn": 43,
+        "tp": 524
+      },
+      "n": 1200,
+      "positive_rate": 0.4725
+    },
+    "train": {
+      "accuracy": 0.9316666666666666,
+      "precision": 0.9285083848190644,
+      "recall": 0.9268722466960353,
+      "f1": 0.927689594356261,
+      "roc_auc": 0.9864462572478278,
+      "average_precision": 0.9855550397052456,
+      "brier": 0.04714789349284732,
+      "confusion_matrix": {
+        "tn": 2368,
+        "fp": 162,
+        "fn": 166,
+        "tp": 2104
+      },
+      "n": 4800,
+      "positive_rate": 0.47291666666666665
+    },
+    "is_synthetic_data": true,
+    "random_state": 42,
+    "trained_at": "2026-12-11T11:21:31+00:00"
+  },
+  "xgb_synth_block": {
+    "dataset": "synth_block",
+    "model_type": "xgb",
+    "path": "runs\\v2\\models\\xgb_synth_block.joblib",
+    "n_features": 5,
+    "feature_names": [
+      "age",
+      "experience",
+      "training",
+      "income",
+      "savings"
+    ],
+    "target_auc": 0.75,
+    "meets_target": true,
+    "tuned_params": {
+      "subsample": 1.0,
+      "reg_lambda": 1.0,
+      "n_estimators": 300,
+      "min_child_weight": 3,
+      "max_depth": 6,
+      "learning_rate": 0.1,
+      "gamma": 0.5,
+      "colsample_bytree": 0.6
+    },
+    "model_selection": {
+      "uses_test_split": false,
+      "n_iter": 50,
+      "cv_folds": 3,
+      "cv_auc_default": 0.9989536425553233,
+      "cv_auc_tuned": 0.999144788897285,
+      "kept": "tuned"
+    },
+    "test": {
+      "accuracy": 0.9833333333333333,
+      "precision": 0.9865996649916248,
+      "recall": 0.9800332778702163,
+      "f1": 0.9833055091819699,
+      "roc_auc": 0.999138886496907,
+      "average_precision": 0.9991582913627444,
+      "brier": 0.01176450436167657,
+      "confusion_matrix": {
+        "tn": 591,
+        "fp": 8,
+        "fn": 12,
+        "tp": 589
+      },
+      "n": 1200,
+      "positive_rate": 0.5008333333333334
+    },
+    "train": {
+      "accuracy": 0.9964583333333333,
+      "precision": 0.9962577962577963,
+      "recall": 0.9966722129783694,
+      "f1": 0.9964649615304637,
+      "roc_auc": 0.9999253470148528,
+      "average_precision": 0.9999265611400102,
+      "brier": 0.004347839085443435,
+      "confusion_matrix": {
+        "tn": 2387,
+        "fp": 9,
+        "fn": 8,
+        "tp": 2396
+      },
+      "n": 4800,
+      "positive_rate": 0.5008333333333334
+    },
+    "is_synthetic_data": true,
+    "random_state": 42,
+    "trained_at": "2026-12-11T12:40:30+00:00"
+  }
+}
