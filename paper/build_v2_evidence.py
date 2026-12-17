@@ -50,8 +50,13 @@ DIAB: dict[str, dict] = {"head": {}, "seeds": {}, "tests": {}, "cert": {}, "abla
 
 
 def source(path: Path) -> Path:
+    # Line endings are normalised before hashing, so a checkout on Windows
+    # (CRLF) and one on Linux (LF) record the same hash for the same text file.
+    data = path.read_bytes()
+    if b"\0" not in data[:8192]:
+        data = data.replace(b"\r\n", b"\n")
     SOURCES[str(path.relative_to(ROOT)).replace("\\", "/")] = \
-        hashlib.sha256(path.read_bytes()).hexdigest()
+        hashlib.sha256(data).hexdigest()
     return path
 
 
@@ -226,17 +231,25 @@ def phase0_tables(head: pd.DataFrame, runs: pd.DataFrame, tests: pd.DataFrame) -
     model_metrics = json.loads(source(RUN / "models" / "metrics.json").read_text())
     rows = []
     for dataset in DATASETS:
-        meta = json.loads(source(RUN / "data" / "processed" /
-                                 f"{dataset}_metadata.json").read_text())
         x = model_metrics["xgb_" + dataset]
+        # The split sizes are in metrics.json too; the processed metadata files
+        # are not in the repository, so they are read only when present.
+        meta_path = RUN / "data" / "processed" / f"{dataset}_metadata.json"
+        if meta_path.exists():
+            meta = json.loads(source(meta_path).read_text())
+            n_train, n_test = len(meta["train_idx"]), len(meta["test_idx"])
+            check(n_train == x["train"]["n"] and n_test == x["test"]["n"],
+                  dataset + ": split sizes in the metadata match metrics.json")
+        else:
+            n_train, n_test = x["train"]["n"], x["test"]["n"]
         check(x["model_selection"]["uses_test_split"] is False,
               dataset + ": model selection never used the test split")
         n = int(head[(head.dataset == dataset) & (head.method == "cac")].n_records.iloc[0])
         macro(key(dataset) + "Applicants", n)
         macro(key(dataset) + "Auc", f"{x['test']['roc_auc']:.3f}")
         macro(key(dataset) + "TestShare", f"{int(round(100 * CONFIG.test_size(dataset)))}")
-        rows.append(" & ".join([LABEL[dataset], str(len(meta["train_idx"])),
-                                str(len(meta["test_idx"])), str(x["n_features"]), str(n),
+        rows.append(" & ".join([LABEL[dataset], str(n_train),
+                                str(n_test), str(x["n_features"]), str(n),
                                 f"{x['test']['accuracy']:.3f}", f"{x['test']['roc_auc']:.3f}",
                                 x["model_selection"]["kept"]]) + r" \\")
     table("datasets", r"Dataset & Train & Test & $d$ & Applicants & Acc. & AUC & Params",
