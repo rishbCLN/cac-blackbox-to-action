@@ -102,6 +102,11 @@ class Config(BaseSettings):
     DICE_METHOD: Literal["random", "genetic", "kdtree"] = "random"
     #: Give baselines the immutability constraint too (strong-baseline setting).
     BASELINES_RESPECT_IMMUTABLE: bool = True
+    #: Give baselines the same action rules CAC searches under: the
+    #: ``MAX_ACTIONS`` limit and the one-way (monotone) directions.  The v2 runs
+    #: of 10-11 Dec 2026 were made before this switch existed, i.e. with it off;
+    #: ``CAC_BASELINES_RESPECT_ACTION_RULES=false`` reproduces them exactly.
+    BASELINES_RESPECT_ACTION_RULES: bool = True
 
     # ------------------------------------------------------------ evaluation
     #: Tolerance (in std-devs) for judging structural consistency of a CF.
