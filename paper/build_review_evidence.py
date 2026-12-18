@@ -98,7 +98,7 @@ def main() -> None:
                                 pct(p.U_shift), f"{p.first_cost:.3f}",
                                 f"{int(t_u.ref_only)}/{int(t_u.other_only)}",
                                 pfmt(t_u.p_holm), pfmt(t_f.p_holm)]) + r" \\")
-    table("probrec", r"Dataset & $U$ own & $U$ true & First & $U$ shift & Cost & $b/c$ & "
+    table("probrec", r"Dataset & $U$ own & $U$ true & First & $U$ retrain & Cost & $b/c$ & "
           r"Holm $p$ ($U$) & Holm $p$ (first)", rows, "lrrrrrrrr")
 
     # 2. stress worlds
@@ -127,7 +127,7 @@ def main() -> None:
                     MACROS["Str" + name + tagm + "Sig"] = "yes" if t.reject else "no"
         if d != DATASETS[-1]:
             rows.append(r"\addlinespace[3pt]")
-    table("stress", r"Dataset & Method & Promised & $U$ own & $U$ true & First & $U$ shift & Cost",
+    table("stress", r"Dataset & Method & Promised & $U$ own & $U$ true & First & $U$ retrain & Cost",
           rows, "llrrrrrr")
 
     (OUT / "review_values.tex").write_text(

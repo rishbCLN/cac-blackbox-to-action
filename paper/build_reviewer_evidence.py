@@ -348,6 +348,14 @@ def comparators(orig: pd.DataFrame, partial: bool) -> None:
               "alternative, with a bootstrap interval above zero")
     macro("RcCompPlans", f"{len(pool):,}")
     macro("RcBoot", f"{N_BOOT:,}")
+    # Rows from the per-dataset certificate table (build_v2_evidence.py macros).
+    rows += [
+        '\\midrule',
+        'Plans; share that truly works (\\%) & \\CertAdultPlans{}; \\CertAdultTrueRate{} & \\CertGermanPlans{}; \\CertGermanTrueRate{} & \\CertHelocPlans{}; \\CertHelocTrueRate{} & \\CertAllPlans{}; \\CertAllTrueRate{} \\\\',
+        'Brier score: certificate / single $R$ & \\CertAdultBrierCert{} / \\CertAdultBrierSingle{} & \\CertGermanBrierCert{} / \\CertGermanBrierSingle{} & \\CertHelocBrierCert{} / \\CertHelocBrierSingle{} & \\CertAllBrierCert{} / \\CertAllBrierSingle{} \\\\',
+        'Work in all 20 audit members: plans & \\CertAdultFullPlans{} & \\CertGermanFullPlans{} & \\CertHelocFullPlans{} & \\CertAllFullPlans{} \\\\',
+        '\\quad their true rate / bound (\\%) & \\CertAdultFullRate{} / \\CertAdultFullBound{} & \\CertGermanFullRate{} / \\CertGermanFullBound{} & \\CertHelocFullRate{} / \\CertHelocFullBound{} & \\CertAllFullRate{} / \\CertAllFullBound{} \\\\',
+    ]
     table("rc_compare", r"Predictor of true success & Adult & German & HELOC & Pooled",
           rows, "lrrrr")
 

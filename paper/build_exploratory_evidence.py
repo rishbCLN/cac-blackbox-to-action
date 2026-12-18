@@ -223,7 +223,7 @@ def e1(orig: pd.DataFrame, stress: pd.DataFrame, partial: bool) -> None:
     if rows and rows[-1].startswith(r"\addlinespace"):
         rows.pop()
     table("explore_twin", r"Dataset & Worlds & Method & $n$ & Promised & $U$ own & $U$ true"
-          r" & First & $U$ shift & Cost & Queries", rows, "lllrrrrrrrr")
+          r" & First & $U$ retrain & Cost & Queries", rows, "lllrrrrrrrr")
 
 
 # ---------------------------------------------------------------------- E2

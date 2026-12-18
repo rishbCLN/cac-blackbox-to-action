@@ -692,86 +692,29 @@ def graph_worlds() -> None:
 
 
 def figure() -> None:
-    """Fig. twin with panel (a) from the rerun baselines; panel (b) as in v2."""
+    """Fig. twin: calibration of the certificate over all promised plans (as in v2)."""
     import matplotlib  # noqa: PLC0415
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt  # noqa: PLC0415
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 8,
                          "axes.spines.top": False, "axes.spines.right": False,
                          "pdf.fonttype": 42})
-    blue, pale, navy = "#006da3", "#cedfeb", "#183a5a"
-    s = pd.read_csv(FIX / "summary.csv")
+    blue, navy = "#006da3", "#183a5a"
     cal = pd.read_csv(V2 / "twin" / "calibration.csv")
-    fig, axes = plt.subplots(1, 2, figsize=(7.1, 2.5), layout="constrained")
-    width = .12
-    for k, m in enumerate(TWIN_METHODS):
-        vals = [float(s[(s.dataset == d) & (s.method == m)].U_true.iloc[0]) * 100
-                for d in TWIN_DATASETS]
-        colour = blue if m == "cac_r" else ("#6fa8c9" if m.startswith("cac") else
-                                            ("#9b9b9b" if m == "mint" else pale))
-        axes[0].bar(np.arange(3) + (k - 3) * width, vals, width, color=colour,
-                    edgecolor=navy if m == "cac_r" else "none", lw=.6, label=PLOT[m])
-    axes[0].set(xticks=range(3), xticklabels=[LABEL[d] for d in TWIN_DATASETS],
-                ylim=(0, 104), ylabel="Truly usable applicants (%)",
-                title="(a) Usability judged by the hidden true SCM")
-    axes[0].legend(fontsize=5.5, ncol=4, frameon=False, loc="lower center",
-                   bbox_to_anchor=(.5, -.42))
+    fig, ax = plt.subplots(figsize=(3.45, 2.3), layout="constrained")
     c = cal[cal.dataset == "all"]
-    axes[1].plot([0, 1], [0, 1], color="#bbbbbb", lw=.8, ls="--")
-    axes[1].errorbar(c.agree_mean, c.true_rate,
-                     yerr=[c.true_rate - c.lo, c.hi - c.true_rate], fmt="o-", color=blue,
-                     ms=4, lw=1.2, capsize=2, label="True success rate")
-    axes[1].plot(c.agree_mean, c.bound_mean, "s:", color=navy, ms=3.5, lw=1,
-                 label="Clopper--Pearson bound")
-    axes[1].set(xlim=(0, 1.02), ylim=(0, 1.02), xlabel="Audit-ensemble agreement",
-                ylabel="Rate", title="(b) Certificate calibration (all plans)")
-    axes[1].legend(fontsize=6, frameon=False, loc="upper left")
-    for ax in axes:
-        ax.grid(axis="y", color="#e4edf3", lw=.6)
-        ax.tick_params(length=0)
+    ax.plot([0, 1], [0, 1], color="#bbbbbb", lw=.8, ls="--")
+    ax.errorbar(c.agree_mean, c.true_rate,
+                yerr=[c.true_rate - c.lo, c.hi - c.true_rate], fmt="o-", color=blue,
+                ms=4, lw=1.2, capsize=2, label="True success rate")
+    ax.plot(c.agree_mean, c.bound_mean, "s:", color=navy, ms=3.5, lw=1,
+            label="Clopper–Pearson bound")
+    ax.set(xlim=(0, 1.02), ylim=(0, 1.02), xlabel="Audit-ensemble agreement",
+           ylabel="Rate")
+    ax.legend(fontsize=6.5, frameon=False, loc="upper left")
+    ax.grid(axis="y", color="#e4edf3", lw=.6)
+    ax.tick_params(length=0)
     fig.savefig(OUT / "twinfix.pdf", facecolor="white", bbox_inches="tight",
-                metadata={"CreationDate": None, "ModDate": None})
-    plt.close(fig)
-
-
-def results_figure() -> None:
-    """Fig. results with panel (a) from the real-data rerun (baselines under the rules)."""
-    import matplotlib  # noqa: PLC0415
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt  # noqa: PLC0415
-    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 8,
-                         "axes.spines.top": False, "axes.spines.right": False,
-                         "pdf.fonttype": 42})
-    blue, pale = "#006da3", "#cedfeb"
-    head = pd.read_csv(REAL / "headline.csv")
-    h = head[head.dataset == "heloc"].set_index("method").loc[list(REAL_METHODS)]
-    for m in REAL_METHODS:
-        check(abs(h.loc[m, "usable"] * 100 - float(MACROS["FixReal" + key("heloc", m) + "Usable"]))
-              < 0.051, f"Fig. results: HELOC {m} bar matches Table headline")
-    runs = pd.read_csv(V2 / "significance_runs.csv")
-    runs = runs[runs.method == "cac"]
-    order = ("adult", "german", "heloc")
-    datasets = [d for d in order if d in set(runs.dataset)]
-    fig, axes = plt.subplots(1, 2, figsize=(7.1, 2.4), layout="constrained")
-    y = np.arange(len(REAL_METHODS))
-    axes[0].barh(y - .17, h.validity * 100, .32, color=pale, label="Proposal validity $V$")
-    axes[0].barh(y + .17, h.usable * 100, .32, color=blue, label="Usable after replay $U$")
-    axes[0].set(yticks=y, yticklabels=[PLOT[m] for m in REAL_METHODS], xlim=(0, 106),
-                xlabel="Applicants (%)", title="(a) HELOC, seed 42")
-    axes[0].invert_yaxis()
-    axes[0].legend(loc="center right", fontsize=6, frameon=False)
-    for i, d in enumerate(datasets):
-        v = runs[runs.dataset == d].usable * 100
-        axes[1].plot([i] * len(v), v, "o", color=blue, ms=3.5, alpha=.6)
-        axes[1].plot([i, i], [v.min(), v.max()], color=blue, lw=1.5)
-    lo = min(95.0, float(runs.usable.min() * 100) - 2)
-    axes[1].set(xticks=range(len(datasets)), xticklabels=[PLOT.get(d, d.title()) for d in datasets],
-                ylim=(lo, 100.8), ylabel="Usable applicants (%)",
-                title=f"(b) CAC over {runs.seed.nunique()} search seeds")
-    for ax in axes:
-        ax.grid(axis="x" if ax is axes[0] else "y", color="#e4edf3", lw=.6)
-        ax.tick_params(length=0)
-    fig.savefig(OUT / "resultsfix.pdf", facecolor="white", bbox_inches="tight",
                 metadata={"CreationDate": None, "ModDate": None})
     plt.close(fig)
 
@@ -786,7 +729,6 @@ def main() -> int:
         graph_worlds()
     if (REAL / "headline.csv").exists():
         real_fixed()
-        results_figure()
     if (FIX / "summary_strict.csv").exists():
         strict_fixed()
     figure()
