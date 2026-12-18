@@ -3,7 +3,7 @@
 After review the three point-based baselines (Random, Wachter-style, DiCE-random)
 were rerun on real data with ``BASELINES_RESPECT_ACTION_RULES`` on, using the
 pre-registered black boxes in ``runs/v2/models``. Every other method keeps its
-pre-registered rows. Diabetes was not rerun and keeps all of its v2 rows.
+pre-registered rows.
 
 Inputs
 ------

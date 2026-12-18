@@ -25,7 +25,7 @@ import pytest
 from sklearn.model_selection import train_test_split
 
 from src.config import CONFIG, DATASETS
-from src.data import load_diabetes, load_heloc, sources
+from src.data import load_heloc, sources
 from src.data.load_adult import EDUCATION_LEVELS
 from src.data.preprocess import (
     DatasetBundle,
@@ -55,10 +55,6 @@ def adult() -> DatasetBundle:
 def heloc() -> DatasetBundle:
     return load_dataset("heloc")
 
-
-@pytest.fixture(scope="module")
-def diabetes() -> DatasetBundle:
-    return load_dataset("diabetes")
 # ------------------------------------------------------------------------ schema
 def test_every_feature_declares_a_space_to_live_in(bundle: DatasetBundle) -> None:
     """A feature with neither levels nor bounds has no search space.
@@ -469,107 +465,3 @@ def test_the_surrogate_declares_itself_so_no_number_is_mistaken_for_real(
             assert frame[f.name].min() >= f.bounds[0] - 1e-9, f.name
             assert frame[f.name].max() <= f.bounds[1] + 1e-9, f.name
 
-
-# ------------------------------------------------------------------ Pima diabetes
-def test_the_diabetes_label_points_the_same_way_as_every_other_dataset(
-        diabetes: DatasetBundle) -> None:
-    """Pima's ``Outcome`` is 1 for the bad news; every other target here is not.
-
-    The whole evaluation layer asks for ``y_target=1`` and calls it the
-    favourable flip.  Storing Pima's sign unchanged would silently make one of
-    four datasets measure recourse *towards* diabetes, and every aggregate would
-    average the two together.
-    """
-    assert diabetes.spec.target == "no_diabetes"
-    # Pima is 500 negative / 268 positive, so 500/768 avoid onset.
-    assert diabetes.frame[diabetes.spec.target].sum() == 500
-    assert set(np.unique(diabetes.y)) == {0, 1}
-    assert "no_diabetes = 1" in diabetes.spec.positive_meaning
-
-
-def test_the_two_readings_cannot_be_prescribed(diabetes: DatasetBundle) -> None:
-    """``SkinThickness`` and ``Insulin`` are measurements, not levers.
-
-    This is the claim the dataset was added to test.  If either became
-    manipulable, CAC would be free to "prescribe" a serum insulin level and the
-    comparison against the point-based baselines would lose its sharpest case.
-    """
-    fixed = set(diabetes.spec.non_manipulable_features)
-    assert {"SkinThickness", "Insulin"} <= fixed
-    assert {"Age", "Pregnancies", "DiabetesPedigreeFunction"} <= fixed
-    assert set(diabetes.spec.manipulable_features) == {"BMI", "Glucose", "BloodPressure"}
-
-
-def test_the_redistributors_class_conditional_fill_is_gone(
-        diabetes: DatasetBundle) -> None:
-    """Nothing the leak detector recognises may survive into the prepared frame.
-
-    The copy of Pima this project was given had ``Insulin`` filled with 102.5 on
-    236 negative rows and 169.5 on 138 positive ones, and ``SkinThickness`` with
-    27 and 32 the same way: 655 of 768 rows carried their own answer in a
-    column, and an XGBoost read that as AUC 0.96 against a literature norm near
-    0.83.  Stated as idempotence — run the detector over its own output and it
-    must find nothing — so that a differently-imputed copy of the file fails here
-    too, not just this one's five values.
-
-    Note that purity *alone* would be the wrong assertion: Glucose is 99 on 17
-    rows and every one of them avoids onset, which is not a leak, it is what a
-    normal blood-sugar reading means.  The detector requires a frequency spike as
-    well, and so does this test.
-    """
-    frame = diabetes.frame
-    y = frame[diabetes.spec.target]
-    for name in load_diabetes.ZERO_IS_MISSING:
-        # The detector measures purity against Pima's own sign, as the loader does.
-        assert load_diabetes._leaked_values(frame[name], 1 - y) == [], name
-    assert not frame["Insulin"].isin([102.5, 169.5]).any(), "the shipped fill survived"
-    assert not frame["BloodPressure"].isin([74.5]).any()
-
-
-def test_the_leak_detector_leaves_honest_measurements_alone() -> None:
-    """A column with no fill value in it must come back untouched.
-
-    The detector uses the labels, which is the one place in this project where a
-    label touches a feature before the split.  That is only defensible while it
-    cannot fire on real data, so the guard is tested in both directions: a clean
-    column keeps every value, and a planted class-conditional fill is caught.
-    """
-    rng = np.random.default_rng(CONFIG.RANDOM_STATE)
-    n = 600
-    y = pd.Series(rng.integers(0, 2, n))
-    clean = pd.Series(rng.integers(60, 200, n), name="Glucose")
-    assert load_diabetes._leaked_values(clean, y) == []
-
-    planted = clean.copy()
-    planted[y == 0] = 102.5  # exactly what the shipped file does to Insulin
-    assert 102.5 in load_diabetes._leaked_values(planted, y)
-
-
-def test_the_diabetes_surrogate_is_deterministic() -> None:
-    """Rule #2 reaches the fallback too, or the offline pipeline is not reproducible."""
-    first = load_diabetes._synthetic(n=200)
-    second = load_diabetes._synthetic(n=200)
-    pd.testing.assert_frame_equal(first, second)
-    assert set(load_diabetes.SPEC.feature_names) <= set(first.columns)
-    assert load_diabetes.SOURCE_TARGET in first.columns, "the surrogate ships Pima's sign"
-
-
-def test_the_diabetes_surrogate_declares_itself(
-        monkeypatch: pytest.MonkeyPatch) -> None:
-    """Same contract as the HELOC surrogate: the notes say SYNTHETIC or nothing does."""
-    monkeypatch.setattr(
-        load_diabetes, "sources",
-        types.SimpleNamespace(acquire=lambda *a, **k: (load_diabetes._synthetic(n=400),
-                                                      "synthetic")),
-    )
-    frame, spec = load_diabetes.load_diabetes()
-    assert any("SYNTHETIC" in note for note in spec.notes)
-    assert "SYNTHETIC" in spec.source
-    assert spec.features == load_diabetes.SPEC.features
-    assert spec.target == load_diabetes.SPEC.target
-    assert not frame.isna().any().any()
-    assert set(np.unique(frame[spec.target])) == {0, 1}
-    for f in spec.features:
-        if f.bounds is not None:
-            assert frame[f.name].min() >= f.bounds[0] - 1e-9, f.name
-            assert frame[f.name].max() <= f.bounds[1] + 1e-9, f.name

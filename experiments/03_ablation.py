@@ -122,8 +122,7 @@ OUTPUTS: dict[str, str] = {
     "runs": "ablation_runs.csv",
 }
 
-_DATASET_LABELS = {"adult": "Adult", "german": "German", "heloc": "HELOC",
-                   "diabetes": "Diabetes"}
+_DATASET_LABELS = {"adult": "Adult", "german": "German", "heloc": "HELOC"}
 _VARIANT_LABELS = {
     "cac": "CAC (full)",
     "cac_no_causal": "-- SCM",

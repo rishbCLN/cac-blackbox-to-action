@@ -29,8 +29,7 @@ from src.utils.logging import get_logger, setup_logging  # noqa: E402
 
 LOGGER = get_logger("experiments.01_train_blackbox")
 
-_LABELS = {"adult": "Adult", "german": "German", "heloc": "HELOC",
-           "diabetes": "Diabetes"}
+_LABELS = {"adult": "Adult", "german": "German", "heloc": "HELOC"}
 
 
 def _summary_frame(reports: dict[str, dict]) -> pd.DataFrame:
@@ -90,7 +89,7 @@ def main(argv: list[str] | None = None) -> int:
         "blackbox_performance",
         caption=("Black-box predictive performance on the held-out 20\\% test split. "
                  "AUC targets follow the pre-registered acceptance criteria "
-                 "(0.90 for Adult, 0.80 for the Pima diabetes set, and 0.75 for "
+                 "(0.90 for Adult and 0.75 for "
                  "German Credit and HELOC)."),
         label="tab:blackbox_performance",
         column_format="llrrrrrrrrr",

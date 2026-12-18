@@ -1,5 +1,5 @@
 {
-  "checks_passed": 279,
+  "checks_passed": 285,
   "checks": [
     "adult/random: recomputed U equals the headline table",
     "adult/wachter: recomputed U equals the headline table",
@@ -267,6 +267,12 @@
     "heloc/oracle: paired applicants agree (rerun)",
     "heloc/mint: paired applicants agree (rerun)",
     "real rerun: the significant baseline comparisons are exactly the three on HELOC (text)",
+    "Fig. results: HELOC random bar matches Table headline",
+    "Fig. results: HELOC wachter bar matches Table headline",
+    "Fig. results: HELOC dice bar matches Table headline",
+    "Fig. results: HELOC oracle bar matches Table headline",
+    "Fig. results: HELOC mint bar matches Table headline",
+    "Fig. results: HELOC cac bar matches Table headline",
     "strict: same HELOC applicants as under the paper's rules",
     "strict: CAC-R highest in true usability and first-plan success",
     "strict: CAC-R ahead of every method on U_true, Holm p<0.01",

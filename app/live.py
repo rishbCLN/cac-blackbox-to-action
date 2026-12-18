@@ -52,8 +52,7 @@ from src.model.blackbox import load_blackbox, model_path  # noqa: E402
 from src.scm.define_scm import get_scm  # noqa: E402
 from src.scm.fcm import fcm_path, get_fcm  # noqa: E402
 
-#: The favourable class every dataset's loader agrees on (diabetes is inverted at
-#: load time so ``1`` is "no onset"); recourse always targets it.
+#: The favourable class every dataset's loader agrees on; recourse always targets it.
 FAVOURABLE = 1
 #: Reading order shared with the figures: CAC first, the random floor last.
 METHOD_ORDER = ("cac", "oracle", "dice", "wachter", "random")

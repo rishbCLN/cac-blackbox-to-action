@@ -40,6 +40,9 @@ BASELINES = ("random", "wachter", "dice")
 LABEL = {"adult": "Adult", "german": "German", "heloc": "HELOC", "random": "Random",
          "wachter": "Wachter", "dice": "DiCE-random", "mint": "MINT-style",
          "cac": r"\CAC{}", "cac_d": r"\CACD{}", "cac_r": r"\CACR{}", "prob": "Prob."}
+#: Plain method names for figures (matplotlib cannot expand LaTeX macros).
+PLOT = {**{k: v for k, v in LABEL.items()}, "cac": "CAC", "cac_d": "CAC-D", "cac_r": "CAC-R",
+        "oracle": "Grid reference"}
 MACROS: dict[str, str] = {}
 CHECKS: list[str] = []
 
@@ -707,7 +710,7 @@ def figure() -> None:
         colour = blue if m == "cac_r" else ("#6fa8c9" if m.startswith("cac") else
                                             ("#9b9b9b" if m == "mint" else pale))
         axes[0].bar(np.arange(3) + (k - 3) * width, vals, width, color=colour,
-                    edgecolor=navy if m == "cac_r" else "none", lw=.6, label=LABEL[m])
+                    edgecolor=navy if m == "cac_r" else "none", lw=.6, label=PLOT[m])
     axes[0].set(xticks=range(3), xticklabels=[LABEL[d] for d in TWIN_DATASETS],
                 ylim=(0, 104), ylabel="Truly usable applicants (%)",
                 title="(a) Usability judged by the hidden true SCM")
@@ -731,6 +734,48 @@ def figure() -> None:
     plt.close(fig)
 
 
+def results_figure() -> None:
+    """Fig. results with panel (a) from the real-data rerun (baselines under the rules)."""
+    import matplotlib  # noqa: PLC0415
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt  # noqa: PLC0415
+    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 8,
+                         "axes.spines.top": False, "axes.spines.right": False,
+                         "pdf.fonttype": 42})
+    blue, pale = "#006da3", "#cedfeb"
+    head = pd.read_csv(REAL / "headline.csv")
+    h = head[head.dataset == "heloc"].set_index("method").loc[list(REAL_METHODS)]
+    for m in REAL_METHODS:
+        check(abs(h.loc[m, "usable"] * 100 - float(MACROS["FixReal" + key("heloc", m) + "Usable"]))
+              < 0.051, f"Fig. results: HELOC {m} bar matches Table headline")
+    runs = pd.read_csv(V2 / "significance_runs.csv")
+    runs = runs[runs.method == "cac"]
+    order = ("adult", "german", "heloc")
+    datasets = [d for d in order if d in set(runs.dataset)]
+    fig, axes = plt.subplots(1, 2, figsize=(7.1, 2.4), layout="constrained")
+    y = np.arange(len(REAL_METHODS))
+    axes[0].barh(y - .17, h.validity * 100, .32, color=pale, label="Proposal validity $V$")
+    axes[0].barh(y + .17, h.usable * 100, .32, color=blue, label="Usable after replay $U$")
+    axes[0].set(yticks=y, yticklabels=[PLOT[m] for m in REAL_METHODS], xlim=(0, 106),
+                xlabel="Applicants (%)", title="(a) HELOC, seed 42")
+    axes[0].invert_yaxis()
+    axes[0].legend(loc="center right", fontsize=6, frameon=False)
+    for i, d in enumerate(datasets):
+        v = runs[runs.dataset == d].usable * 100
+        axes[1].plot([i] * len(v), v, "o", color=blue, ms=3.5, alpha=.6)
+        axes[1].plot([i, i], [v.min(), v.max()], color=blue, lw=1.5)
+    lo = min(95.0, float(runs.usable.min() * 100) - 2)
+    axes[1].set(xticks=range(len(datasets)), xticklabels=[PLOT.get(d, d.title()) for d in datasets],
+                ylim=(lo, 100.8), ylabel="Usable applicants (%)",
+                title=f"(b) CAC over {runs.seed.nunique()} search seeds")
+    for ax in axes:
+        ax.grid(axis="x" if ax is axes[0] else "y", color="#e4edf3", lw=.6)
+        ax.tick_params(length=0)
+    fig.savefig(OUT / "resultsfix.pdf", facecolor="white", bbox_inches="tight",
+                metadata={"CreationDate": None, "ModDate": None})
+    plt.close(fig)
+
+
 def main() -> int:
     action_limit()
     twin_fixed()
@@ -741,6 +786,7 @@ def main() -> int:
         graph_worlds()
     if (REAL / "headline.csv").exists():
         real_fixed()
+        results_figure()
     if (FIX / "summary_strict.csv").exists():
         strict_fixed()
     figure()

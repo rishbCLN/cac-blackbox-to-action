@@ -88,7 +88,6 @@ def test_method_colour_is_case_and_suffix_insensitive():
 def test_label_of_maps_known_keys_and_passes_the_rest_through():
     assert label_of("cac") == "CAC"
     assert label_of("heloc") == "HELOC"
-    assert label_of("diabetes") == "Diabetes"
     assert label_of("Made up") == "Made up"
 
 

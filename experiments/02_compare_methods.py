@@ -79,8 +79,7 @@ OUTPUTS: dict[str, str] = {
     "runs": "method_runs.csv",
 }
 
-_DATASET_LABELS = {"adult": "Adult", "german": "German", "heloc": "HELOC",
-                   "diabetes": "Diabetes"}
+_DATASET_LABELS = {"adult": "Adult", "german": "German", "heloc": "HELOC"}
 _METHOD_LABELS = {"random": "Random", "wachter": "Wachter", "dice": "DiCE",
                   "oracle": "Oracle", "mint": "MINT", "cac": "CAC"}
 

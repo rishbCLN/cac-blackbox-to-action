@@ -100,7 +100,6 @@ def label_of(name: str) -> str:
         "adult": "Adult",
         "german": "German",
         "heloc": "HELOC",
-        "diabetes": "Diabetes",
         "xgb": "XGBoost",
         "mlp": "MLP",
     }

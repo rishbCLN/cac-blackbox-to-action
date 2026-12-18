@@ -237,14 +237,13 @@ class DatasetBundle:
 def _loaders() -> Mapping[str, Callable[[], tuple[pd.DataFrame, DatasetSpec]]]:
     """Lazy loader registry (imported here to avoid a circular import)."""
     from src.data.load_adult import load_adult
-    from src.data.load_diabetes import load_diabetes
     from src.data.load_german import load_german
     from src.data.load_heloc import load_heloc
     from src.data.load_synth_block import load_synth_block
     from src.data.load_synth_reach import load_synth_reach
 
     return {"adult": load_adult, "german": load_german, "heloc": load_heloc,
-            "diabetes": load_diabetes, "synth_reach": load_synth_reach,
+            "synth_reach": load_synth_reach,
             "synth_block": load_synth_block}
 
 
@@ -256,7 +255,6 @@ def _loader_module(dataset: str):
         "adult": "src.data.load_adult",
         "german": "src.data.load_german",
         "heloc": "src.data.load_heloc",
-        "diabetes": "src.data.load_diabetes",
         "synth_reach": "src.data.load_synth_reach",
         "synth_block": "src.data.load_synth_block",
     }
@@ -305,7 +303,6 @@ def dataset_spec(dataset: str) -> DatasetSpec:
         "adult": "src.data.load_adult",
         "german": "src.data.load_german",
         "heloc": "src.data.load_heloc",
-        "diabetes": "src.data.load_diabetes",
         "synth_reach": "src.data.load_synth_reach",
         "synth_block": "src.data.load_synth_block",
     }

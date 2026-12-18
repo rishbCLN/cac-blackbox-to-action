@@ -207,3 +207,19 @@ follow from that review.
     worlds (seeds 0-4) were rerun with every method under it; the default
     (false) reproduces v2. Results in `runs/v2_fix/results/twin/*_strict*`.
     Adult's rules were not tightened.
+
+## Pima Diabetes removed (18 December 2026)
+
+The real-data pre-registration (`docs/PREREGISTRATION_v2.md`) covered four
+datasets, including Pima Diabetes. Diabetes is no longer reported: changing
+glucose, blood pressure or body mass is not an action that recourse can
+recommend, so its results do not bear on the paper's question. The paper says
+so in Section IV. Its loader, cost model, expert graph, data files, trained
+models, figures and appendix table were removed from the repository, and
+`DATASETS` in `src/config.py` now lists Adult, German and HELOC only.
+
+The saved pre-registered results in `runs/v2/results/` still contain the
+Diabetes rows; `paper/build_v2_evidence.py` runs every consistency check on all
+saved rows and then restricts the tables and numbers to the three datasets.
+None of the reported results for Adult, German or HELOC changes. Diabetes was
+never part of the twin-world study.

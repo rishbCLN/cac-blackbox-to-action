@@ -37,7 +37,7 @@ Expected honest story: CAC/MINT ``causal_valid`` sits near 1.0 under their own F
 and falls under the independent one.  How far it falls is the size of the echo.
 
 **Caveat (in the caption too).** Cross-fit halves the FCM's training data; on the
-small-train datasets (german, diabetes) fold FCMs are noisy, so the ``rescore``
+small-train dataset (german) fold FCMs are noisy, so the ``rescore``
 arm is the more trustworthy reading there and ``crossfit`` is reported beside it
 rather than instead of it.
 
@@ -100,8 +100,7 @@ OUTPUTS: dict[str, str] = {
     "runs": "decircular_runs.csv",
 }
 
-_DATASET_LABELS = {"adult": "Adult", "german": "German", "heloc": "HELOC",
-                   "diabetes": "Diabetes"}
+_DATASET_LABELS = {"adult": "Adult", "german": "German", "heloc": "HELOC"}
 _METHOD_LABELS = {"random": "Random", "wachter": "Wachter", "dice": "DiCE",
                   "oracle": "Oracle", "mint": "MINT", "cac": "CAC"}
 
@@ -373,7 +372,7 @@ _CAPTION = (
     "re-audits \\S9's saved plans (every method, no regeneration); \\emph{crossfit} "
     "regenerates CAC/MINT under fold~A and audits the same plans under fold~B. "
     "Cross-fit halves the FCM's training data, so on the small-train datasets "
-    "(German, Diabetes) the \\emph{rescore} arm is the more trustworthy reading."
+    "(German) the \\emph{rescore} arm is the more trustworthy reading."
 )
 
 
