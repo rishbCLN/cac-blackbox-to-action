@@ -379,7 +379,7 @@ def twin_tables() -> dict:
         if d != TWIN_DATASETS[-1]:
             rows.append(r"\addlinespace[3pt]")
     table("twin", r"Dataset & Method & $n$ & Promised & $U$ own & $U$ true & First & "
-          r"$U$ shift & Cost", rows, "llrrrrrrr")
+          r"$U$ retrain & Cost", rows, "llrrrrrrr")
     macro("TwinApplicants", int(summary[summary.method == "cac_r"].n.sum()))
     macro("TwinWorlds", 5)
     rows = []
@@ -426,6 +426,7 @@ def twin_tables() -> dict:
         macro(name + "FullBound", pct(r.full_bound))
         macro(name + "FullPlans", f"{int(r.n_full):,}")
         macro(name + "Plans", f"{int(r.n_plans):,}")
+        macro(name + "TrueRate", pct(r.true_rate))
     table("certificate", r"Dataset & Plans & True & AUC ens. & AUC single & Brier ens. & "
           r"Brier single & Full & True (full) & Bound", rows, "lrrrrrrrrr")
     answered = plans[plans["rank"] >= 0]
