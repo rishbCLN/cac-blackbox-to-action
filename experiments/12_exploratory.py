@@ -320,9 +320,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     setup_logging("12_exploratory")
     if args.mode == "select-lambda":
-        select_lambda(args.datasets or ["adult", "german", "heloc", "diabetes"])
+        select_lambda(args.datasets or ["adult", "german", "heloc"])
     elif args.mode == "real":
-        real(args.datasets or ["adult", "german", "heloc", "diabetes"])
+        real(args.datasets or ["adult", "german", "heloc"])
     else:
         twin(args.datasets or ["adult", "german", "heloc"], args.worlds, args.n_query,
              args.stress)

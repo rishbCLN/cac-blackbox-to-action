@@ -1,0 +1,12 @@
+# Keep text files LF on every platform, so the SHA-256 hashes that
+# paper/build_v2_evidence.py records are the same on Windows and Linux.
+* text=auto
+*.py   text eol=lf
+*.sh   text eol=lf
+*.csv  text eol=lf
+*.json text eol=lf
+*.tex  text eol=lf
+*.bib  text eol=lf
+*.md   text eol=lf
+*.yml  text eol=lf
+*.txt  text eol=lf

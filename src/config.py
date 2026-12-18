@@ -16,7 +16,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 PROJECT_ROOT: Path = Path(__file__).resolve().parents[1]
 
 #: Canonical dataset keys used across the whole code base.
-DATASETS: tuple[str, ...] = ("adult", "german", "heloc", "diabetes")
+DATASETS: tuple[str, ...] = ("adult", "german", "heloc")
 
 #: Canonical black-box model keys.
 MODEL_TYPES: tuple[str, ...] = ("xgb", "mlp")
@@ -48,10 +48,10 @@ class Config(BaseSettings):
 
     # ------------------------------------------------------------------ data
     TEST_SIZE: float = 0.2
-    #: Per-dataset test share.  The two small datasets get a larger test split so
-    #: that more rejected applicants can be explained (v2, Phase 0).
+    #: Per-dataset test share.  The small German dataset gets a larger test split
+    #: so that more rejected applicants can be explained (v2, Phase 0).
     TEST_SIZES: dict[str, float] = Field(
-        default_factory=lambda: {"german": 0.3, "diabetes": 0.3}
+        default_factory=lambda: {"german": 0.3}
     )
     #: Rows sub-sampled from very large datasets to keep the pipeline fast.
     MAX_ROWS: int = 20_000
@@ -61,8 +61,7 @@ class Config(BaseSettings):
     #: Reference test AUC per dataset.  Reported only: since v2 the decision to
     #: tune is never taken from test performance (see ``TUNE_ALWAYS``).
     AUC_TARGETS: dict[str, float] = Field(
-        default_factory=lambda: {"adult": 0.90, "german": 0.75, "heloc": 0.75,
-                                "diabetes": 0.80}
+        default_factory=lambda: {"adult": 0.90, "german": 0.75, "heloc": 0.75}
     )
     TUNE_N_ITER: int = 50
     TUNE_CV: int = 3
@@ -102,6 +101,17 @@ class Config(BaseSettings):
     DICE_METHOD: Literal["random", "genetic", "kdtree"] = "random"
     #: Give baselines the immutability constraint too (strong-baseline setting).
     BASELINES_RESPECT_IMMUTABLE: bool = True
+    #: Give baselines the same action rules CAC searches under: the
+    #: ``MAX_ACTIONS`` limit and the one-way (monotone) directions.  The v2 runs
+    #: of 10-11 Dec 2026 were made before this switch existed, i.e. with it off;
+    #: ``CAC_BASELINES_RESPECT_ACTION_RULES=false`` reproduces them exactly.
+    BASELINES_RESPECT_ACTION_RULES: bool = True
+    #: Stricter HELOC action rules (post-review sensitivity analysis, not
+    #: pre-registered): the counts of recent inquiries, recently opened accounts
+    #: and all accounts may only increase (only time lowers them), and
+    #: PercentTradesNeverDelq, a function of other features, may not be set
+    #: directly.  Off by default, which reproduces the v2 rules.
+    HELOC_STRICT_RULES: bool = False
 
     # ------------------------------------------------------------ evaluation
     #: Tolerance (in std-devs) for judging structural consistency of a CF.

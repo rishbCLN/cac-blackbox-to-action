@@ -59,40 +59,49 @@ class WachterMethod(CounterfactualMethod):
         return self.actionable if CONFIG.BASELINES_RESPECT_IMMUTABLE \
             else np.arange(self.d)
 
-    def _embed(self, Z: np.ndarray, x: np.ndarray) -> np.ndarray:
+    def _embed(self, Z: np.ndarray, x: np.ndarray,
+               free: np.ndarray | None = None) -> np.ndarray:
         """Free-coordinate vectors back to full encoded rows."""
+        free = self._free if free is None else free
         Z = np.atleast_2d(np.asarray(Z, dtype=float))
         rows = np.repeat(np.asarray(x, dtype=float).reshape(1, -1), Z.shape[0], axis=0)
-        rows[:, self._free] = Z
+        rows[:, free] = Z
         return rows
 
     def _loss(self, Z: np.ndarray, x: np.ndarray, y_target: int,
-              lam: float) -> np.ndarray:
+              lam: float, free: np.ndarray | None = None) -> np.ndarray:
         """Wachter's objective, vectorised over as many points as you like."""
-        rows = self._embed(Z, x)
+        rows = self._embed(Z, x, free)
         p_pos = self.proba(rows)
         return lam * (p_pos - float(y_target)) ** 2 + self.scaled_l1(rows, x)
 
+    def _box(self, x: np.ndarray) -> np.ndarray:
+        """The search box: the feature box, or the one-way box under the rules."""
+        return (self.direction_bounds(x) if CONFIG.BASELINES_RESPECT_ACTION_RULES
+                else self.bounds)
+
     def _minimise(self, x: np.ndarray, y_target: int, lam: float,
-                  z0: np.ndarray) -> np.ndarray:
-        free = self._free
+                  z0: np.ndarray, free: np.ndarray | None = None) -> np.ndarray:
+        free = self._free if free is None else free
+        box = self._box(x)
         m = free.size
         step = np.maximum(self.span[free] * self.FD_STEP, 1e-9)
         idx = np.arange(m)
 
         def fun(z: np.ndarray) -> float:
-            return float(self._loss(z, x, y_target, lam)[0])
+            return float(self._loss(z, x, y_target, lam, free)[0])
 
         def jac(z: np.ndarray) -> np.ndarray:
             Z = np.repeat(np.asarray(z, dtype=float).reshape(1, -1), 2 * m, axis=0)
             Z[idx, idx] += step
             Z[m + idx, idx] -= step
-            values = self._loss(Z, x, y_target, lam)
+            values = self._loss(Z, x, y_target, lam, free)
             return (values[:m] - values[m:]) / (2.0 * step)
 
+        z0 = np.clip(np.asarray(z0, dtype=float), box[free, 0], box[free, 1])
         result = minimize(
-            fun, np.asarray(z0, dtype=float), jac=jac, method="L-BFGS-B",
-            bounds=list(zip(self.bounds[free, 0], self.bounds[free, 1])),
+            fun, z0, jac=jac, method="L-BFGS-B",
+            bounds=list(zip(box[free, 0], box[free, 1])),
             options={"maxiter": int(CONFIG.WACHTER_MAX_ITERS)},
         )
         return np.asarray(result.x, dtype=float)
@@ -105,10 +114,11 @@ class WachterMethod(CounterfactualMethod):
         are what make the ``k`` distinct rather than ``k`` copies.
         """
         free = self._free
+        box = self._box(x)
         factual = np.asarray(x, dtype=float)[free]
         if n <= 1:
             return factual.reshape(1, -1)
-        random = self.rng.uniform(self.bounds[free, 0], self.bounds[free, 1],
+        random = self.rng.uniform(box[free, 0], box[free, 1],
                                   size=(n - 1, free.size))
         return np.vstack([factual, random])
 
@@ -121,6 +131,8 @@ class WachterMethod(CounterfactualMethod):
             for lam in lambdas:
                 row = self.snap(self._embed(
                     self._minimise(x, y_target, lam, z0), x))[0]
+                if CONFIG.BASELINES_RESPECT_ACTION_RULES:
+                    row = self._within_limit(x, y_target, lam, row)
                 _, flipped = self.score(row, y_target)
                 if flipped[0]:
                     found.append(row)
@@ -135,6 +147,33 @@ class WachterMethod(CounterfactualMethod):
             return np.empty((0, self.d))
         order = np.argsort(self.scaled_l1(pool, x), kind="stable")
         return pool[order[:k]]
+
+    def _within_limit(self, x: np.ndarray, y_target: int, lam: float,
+                      row: np.ndarray) -> np.ndarray:
+        """Bring a solution under ``MAX_ACTIONS`` changed features.
+
+        Wachter's L1 objective is not sparse enough to respect an action limit
+        on its own.  When the solution changes too many features, keep the
+        ``MAX_ACTIONS`` largest (range-normalised) moves as the support and
+        re-optimise Wachter's objective over that support only, starting from
+        the solution, escalating lambda as in the main loop.  The result always
+        obeys the limit; whether it still flips is scored by the caller.
+        """
+        capped = self.cap_actions(row, x)[0]
+        if np.array_equal(capped, row):
+            return row
+        moved = self.cost_model.changed_mask(x.reshape(1, -1), capped.reshape(1, -1))[0]
+        support = np.intersect1d(np.flatnonzero(moved), self._free)
+        if support.size == 0:
+            return capped
+        best = capped
+        for scale in (1.0, 10.0, 100.0):
+            z = self._minimise(x, y_target, lam * scale, row[support], free=support)
+            cand = self.apply_action_rules(self.snap(self._embed(z, x, support)), x)[0]
+            best = cand
+            if self.score(cand, y_target)[1][0]:
+                break
+        return best
 
 
 __all__ = ["WachterMethod"]

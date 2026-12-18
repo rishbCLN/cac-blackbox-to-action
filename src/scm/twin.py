@@ -241,6 +241,34 @@ class SmoothFCM(FCM):
                              LogisticRegression(C=1.0, max_iter=2000))
 
 
+class ForcedEffect:
+    """A fitted regressor plus a fixed linear effect of one parent.
+
+    Used only by graph-error worlds: an added edge ``a -> b`` gets a standardized
+    effect ``beta`` (``b`` moves ``beta`` of its standard deviation per standard
+    deviation of ``a``), whatever the real data say about the pair, so the
+    missing edge always matters.
+    """
+
+    def __init__(self, base: Any, col: int, coef: float, center: float) -> None:
+        self.base, self.col, self.coef, self.center = base, col, coef, center
+
+    def predict(self, design: np.ndarray) -> np.ndarray:
+        design = np.atleast_2d(design)
+        return (np.asarray(self.base.predict(design), dtype=float)
+                + self.coef * (design[:, self.col] - self.center))
+
+
+def _design_column(eq: Any, parent: str) -> int:
+    """Column of a numeric or binary ``parent`` in ``eq.design``'s output."""
+    col = 0
+    for name, kind, n in zip(eq.parents, eq.parent_kinds, eq.parent_levels):
+        if name == parent:
+            return col
+        col += n if (kind in ("categorical", "binary") and n > 2) else 1
+    raise KeyError(parent)
+
+
 def _residual_pools(truth: FCM, X: np.ndarray) -> dict[str, np.ndarray]:
     pools = {}
     for node, eq in truth.equations.items():
@@ -253,13 +281,22 @@ def _residual_pools(truth: FCM, X: np.ndarray) -> dict[str, np.ndarray]:
 
 def build_twin(dataset: str, X_real: np.ndarray, y_real: np.ndarray, seed: int,
                add_frac: float = 0.25, drop_frac: float = 0.10,
-               stress: bool = False) -> TwinWorld:
+               stress: bool = False, graph: bool = False,
+               effect: float = 0.5) -> TwinWorld:
     """Perturb the expert graph, fit the truth on real rows, return the world.
 
     ``add_frac`` of the expert feature edges are *added*: drawn at random from the
     top ``2 x`` candidates the real data support most (largest R^2 gain), so the
     missing edges are ones a careful analyst could have found.  ``drop_frac`` of
     the expert feature edges are removed at random.
+
+    ``graph`` builds a graph-error world instead (exploratory): the added edges
+    are drawn uniformly from the admissible pairs whose child is continuous and
+    whose parent is numeric or binary, and each gets a fixed standardized effect
+    ``effect`` on top of the equation fitted on real data; ``drop_frac`` of the
+    expert feature edges are *reversed* rather than removed.  Equations stay in
+    the same family as the methods' and there is no hidden confounder, so only
+    the graph is wrong.
     """
     from sklearn.ensemble import HistGradientBoostingClassifier  # noqa: PLC0415
 
@@ -268,7 +305,31 @@ def build_twin(dataset: str, X_real: np.ndarray, y_real: np.ndarray, seed: int,
     edges = feature_edges(expert)
     n_add = max(1, int(round(add_frac * len(edges))))
     n_drop = int(round(drop_frac * len(edges)))
-    if stress:
+    spec = expert.spec
+    reversed_: list[tuple[str, str]] = []
+    if graph:
+        def numeric(n: str) -> bool:
+            f = spec.get(n)
+            return f.kind not in ("categorical", "binary") or (f.n_levels or 2) <= 2
+        cands = [(a, b) for a, b in candidate_edges(expert)
+                 if numeric(a) and spec.get(b).kind not in ("categorical", "binary")]
+        pick = rng.choice(len(cands), size=min(n_add, len(cands)), replace=False)
+        added = [cands[i] for i in sorted(pick)]
+        frozen = {n for n in expert.non_manipulable if expert.is_root(n)}
+        order = list(rng.permutation(len(edges)))
+        for i in order:
+            if len(reversed_) >= n_drop:
+                break
+            a, b = edges[i]
+            if a in frozen or (b, a) in added:
+                continue
+            try:
+                with_edges(expert, add=[*added, *[(y, x) for x, y in reversed_], (b, a)],
+                           drop=[*reversed_, (a, b)])
+            except ValueError:
+                continue
+            reversed_.append((a, b))
+    elif stress:
         # Stress test: missing edges drawn uniformly from every admissible pair,
         # not from the ones the data support most (the rule CAC-R's ensemble
         # uses to find edges).
@@ -282,13 +343,26 @@ def build_twin(dataset: str, X_real: np.ndarray, y_real: np.ndarray, seed: int,
         pool = scored[: 2 * n_add]
         pick = rng.choice(len(pool), size=min(n_add, len(pool)), replace=False) if pool else []
         added = [(pool[i]["from"], pool[i]["to"]) for i in sorted(pick)]
-    drop_idx = rng.choice(len(edges), size=n_drop, replace=False) if n_drop else []
-    removed = [edges[i] for i in sorted(drop_idx)]
-
-    truth_scm = with_edges(expert, add=added, drop=removed)
+    if graph:
+        removed = list(reversed_)
+        truth_scm = with_edges(expert, add=[*added, *[(b, a) for a, b in reversed_]],
+                               drop=reversed_)
+    else:
+        drop_idx = rng.choice(len(edges), size=n_drop, replace=False) if n_drop else []
+        removed = [edges[i] for i in sorted(drop_idx)]
+        truth_scm = with_edges(expert, add=added, drop=removed)
     truth = (SmoothFCM if stress else FCM)(dataset, scm=truth_scm).fit(X_real)
     roots = [n for n in truth.order if truth.equations[n].model is None]
     residuals = _residual_pools(truth, X_real)
+    if graph:
+        # Fixed effects go on after the residuals are taken, so the noise keeps
+        # its real-data spread and the added edges change the generated rows.
+        for a, b in added:
+            eq = truth.equations[b]
+            xa, xb = X_real[:, truth.index[a]], X_real[:, truth.index[b]]
+            sd_a = float(np.std(xa)) or 1.0
+            eq.model = ForcedEffect(eq.model, _design_column(eq, a),
+                                    effect * float(np.std(xb)) / sd_a, float(np.mean(xa)))
     confounded: dict[str, float] = {}
     if stress:
         # A hidden confounder: one latent factor added to the noise of two
@@ -307,6 +381,7 @@ def build_twin(dataset: str, X_real: np.ndarray, y_real: np.ndarray, seed: int,
         root_pool=np.asarray(X_real, dtype=float), outcome=outcome,
         meta={"roots": roots, "n_real": int(X_real.shape[0]),
               "n_expert_edges": len(edges), "stress": bool(stress),
+              "graph": bool(graph), "reversed": [f"{a}->{b}" for a, b in reversed_],
               "confounded": sorted(confounded)},
         confounded=confounded)
     LOGGER.info("twin %s/%d: +%d edges %s, -%d edges %s", dataset, seed, len(added),

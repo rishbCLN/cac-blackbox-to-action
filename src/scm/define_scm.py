@@ -266,6 +266,9 @@ def build_scm(dataset: str, check_spec: bool = True) -> SCM:
                        f"{list(graph.successors(target))}")
 
     non_manipulable = tuple(payload.get("non_manipulable", ()))
+    if dataset == "heloc" and CONFIG.HELOC_STRICT_RULES:
+        # Post-review sensitivity analysis: a derived share may not be set directly.
+        non_manipulable = (*non_manipulable, "PercentTradesNeverDelq")
     sensitive = tuple(payload.get("sensitive", ()))
     for group, name in ((non_manipulable, "non_manipulable"), (sensitive, "sensitive")):
         unknown = [n for n in group if n not in graph]

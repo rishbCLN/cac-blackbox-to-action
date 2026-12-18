@@ -545,47 +545,6 @@ def _heloc_costs(spec: DatasetSpec) -> dict[str, CostFunction]:  # noqa: ARG001
     }
 
 
-def _diabetes_costs(spec: DatasetSpec) -> dict[str, CostFunction]:  # noqa: ARG001
-    """Cost model for Pima diabetes (§7.2) — all numeric, three real levers.
-
-    The shape of clinical effort is not the shape of financial effort, and this
-    is the one dataset where that shows.  Two asymmetries carry it: losing weight
-    is several times harder than gaining it, and *lowering* a glucose or pressure
-    reading takes sustained work while letting it drift up takes none.  The three
-    piecewise slopes all steepen towards the healthy end, because the last few
-    points of any of these three are the ones the DPP trial found people could
-    not hold.
-    """
-    return {
-        # Immutable by schema: history, genetics, and two measurements of state.
-        "Age": constant_cost(10.0),
-        "Pregnancies": constant_cost(10.0),
-        "DiabetesPedigreeFunction": constant_cost(10.0),
-        "SkinThickness": constant_cost(10.0),
-        "Insulin": constant_cost(10.0),
-        # The substantive lever.  Reference: ~7% body weight is the DPP target
-        # and about the practical ceiling, roughly 2 BMI points for this cohort,
-        # so a 2-point loss should already be a substantial fraction of budget.
-        # Below 25 there is nothing left to gain and the effort keeps rising.
-        "BMI": piecewise_linear(
-            18.0, 25.0, 32.0, 68.0, slopes=[0.50, 0.16, 0.09], down=1.0, up=0.20,
-        ),
-        # Diet, exercise and medication.  Normal fasting-equivalent range is the
-        # cheap stretch; pushing into the non-diabetic range is where it bites.
-        "Glucose": piecewise_linear(
-            40, 100, 140, 200, slopes=[0.040, 0.014, 0.008], down=1.0, up=0.15,
-        ),
-        # First-line antihypertensives work within weeks and cost little, which
-        # is why this is the low-cost lever despite being a physiological value.
-        "BloodPressure": piecewise_linear(
-            24, 70, 90, 122, slopes=[0.030, 0.010, 0.006], down=1.0, up=0.15,
-        ),
-    }
-
-
-#: Dataset -> builder.  Each builder returns §7.1's ``COST_MODELS`` mapping for
-#: that dataset; they take the :class:`DatasetSpec` so the level vectors above
-#: are validated against the loader's declared level *order* on every build.
 def _synth_reach_costs(spec: DatasetSpec) -> dict[str, CostFunction]:
     """Cost model for the synthetic ``synth_reach`` world (Workstream C).
 
@@ -630,7 +589,6 @@ COST_MODELS = {
     "adult": _adult_costs,
     "german": _german_costs,
     "heloc": _heloc_costs,
-    "diabetes": _diabetes_costs,
     "synth_reach": _synth_reach_costs,
     "synth_block": _synth_block_costs,
 }

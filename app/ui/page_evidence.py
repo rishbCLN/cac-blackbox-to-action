@@ -22,7 +22,7 @@ from src.viz import figure, label_of, method_colour
 _METHOD_ORDER = ("cac", "oracle", "dice", "wachter", "random")
 
 #: The ablation hero is per-plan flip survival, not usable: on *usable* the
-#: ablation barely moves (german/diabetes stay 100%), but turning off the causal
+#: ablation barely moves (german stays 100%), but turning off the causal
 #: term makes plans stop *surviving* the SCM-repaired world --- flip_survival
 #: collapses (e.g. adult 1.00 -> 0.60). State fidelity is reported beside it.
 _ABLATION_METRIC = "flip_survival"

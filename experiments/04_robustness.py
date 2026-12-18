@@ -110,8 +110,7 @@ OUTPUTS: dict[str, str] = {
     "runs": "robustness_runs.csv",
 }
 
-_DATASET_LABELS = {"adult": "Adult", "german": "German", "heloc": "HELOC",
-                   "diabetes": "Diabetes"}
+_DATASET_LABELS = {"adult": "Adult", "german": "German", "heloc": "HELOC"}
 
 _PERTURBATION_LABELS = {
     "true": "the graph in \\texttt{data/scm/}",

@@ -11,8 +11,6 @@ DATASETS: dict[str, dict[str, Any]] = {
                "ask": "Get me approved", "featured": 42},
     "adult": {"title": "Salary > $50K", "yes": "> $50K", "no": "≤ $50K",
               "ask": "Get me over $50K", "featured": 1},
-    "diabetes": {"title": "Diabetes risk", "yes": "LOW RISK", "no": "HIGH RISK",
-                 "ask": "Lower my risk", "featured": None},
 }
 
 LABELS: dict[str, dict[str, dict[str, Any]]] = {
@@ -59,16 +57,6 @@ LABELS: dict[str, dict[str, dict[str, Any]]] = {
         "workclass": {"label": "Employer type", "short": "Employer"},
         "capital_gain": {"label": "Investment income", "short": "Inv. income", "prefix": "$", "step": 100},
         "capital_loss": {"label": "Investment losses", "short": "Inv. losses", "prefix": "$", "step": 10},
-    },
-    "diabetes": {
-        "Pregnancies": {"label": "Pregnancies", "lock": "history"},
-        "Glucose": {"label": "Blood sugar", "short": "Blood sugar", "unit": " mg/dl"},
-        "BloodPressure": {"label": "Blood pressure", "short": "Blood press.", "unit": " mmHg"},
-        "SkinThickness": {"label": "Skin-fold", "short": "Skin-fold", "unit": " mm", "lock": "body measure"},
-        "Insulin": {"label": "Insulin", "lock": "body response", "max": 500},
-        "BMI": {"label": "BMI", "step": 0.1},
-        "DiabetesPedigreeFunction": {"label": "Family history", "short": "Family hist.", "lock": "genes", "step": 0.01},
-        "Age": {"label": "Age", "unit": " yrs", "lock": "time"},
     },
 }
 

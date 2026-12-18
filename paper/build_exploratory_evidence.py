@@ -37,7 +37,7 @@ EXP = RUN / "exploratory"
 TWIN = RUN / "twin"
 OUT = ROOT / "paper" / "generated" / "access"
 DATASETS = ("adult", "german", "heloc")
-REAL = ("adult", "german", "heloc", "diabetes")
+REAL = ("adult", "german", "heloc")
 WORLDS = (0, 1, 2, 3, 4)
 N_QUERY = 60
 BASE = ("random", "wachter", "dice", "mint", "cac", "cac_d")
@@ -45,7 +45,7 @@ PREREG_CR = "cac_r_M10_d0.1"
 GRID = ((5, 0.1), (10, 0.0), (10, 0.1), (10, 0.2), (20, 0.1))
 AUDITS = (10, 20, 40)
 BINS = (0.0, 0.5, 0.8, 0.95, 1.0001)
-LABEL = {"adult": "Adult", "german": "German", "heloc": "HELOC", "diabetes": "Diabetes",
+LABEL = {"adult": "Adult", "german": "German", "heloc": "HELOC",
          "all": "Pooled", "probe": "PROBE-style", "wachter": "Wachter",
          PREREG_CR: r"\CACR{}", "cac_r": r"\CACR{}"}
 MACROS: dict[str, str] = {}

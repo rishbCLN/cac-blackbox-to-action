@@ -342,6 +342,59 @@ class CounterfactualMethod(ABC):
                 arr[:, j] = np.minimum(arr[:, j], base[j])
         return arr
 
+    def direction_bounds(self, x: Any) -> np.ndarray:
+        """``(d, 2)`` box a plan may move in from ``x`` under the one-way rules.
+
+        An ``increase``-only feature may not go below its factual value and a
+        ``decrease``-only feature may not go above it.  Used by the baselines
+        when ``BASELINES_RESPECT_ACTION_RULES`` is on, so they search inside the
+        same rules CAC searches inside rather than being repaired afterwards.
+        """
+        base = np.asarray(x, dtype=float).ravel()
+        box = np.array(self.bounds, dtype=float, copy=True)
+        for j, direction in enumerate(self.monotone):
+            if direction == "increase":
+                box[j, 0] = min(max(box[j, 0], base[j]), box[j, 1])
+            elif direction == "decrease":
+                box[j, 1] = max(min(box[j, 1], base[j]), box[j, 0])
+        return box
+
+    def cap_actions(self, X: Any, x: Any, max_actions: int | None = None) -> np.ndarray:
+        """Keep at most ``max_actions`` changed features per row.
+
+        Rows that change more keep their largest range-normalised moves and
+        reset the rest to the factual value.  "Changed" is the cost model's own
+        definition, so the count matches the action-limit check exactly.
+        """
+        arr = np.atleast_2d(np.asarray(X, dtype=float)).copy()
+        base = np.asarray(x, dtype=float).ravel()
+        limit = int(self.cost_model.max_actions if max_actions is None else max_actions)
+        if arr.size == 0:
+            return arr
+        moved = self.cost_model.changed_mask(np.repeat(base.reshape(1, -1),
+                                                       arr.shape[0], 0), arr)
+        for i in np.flatnonzero(moved.sum(axis=1) > limit):
+            size = np.where(moved[i], np.abs(arr[i] - base) / self.span, -np.inf)
+            keep = np.argsort(-size, kind="stable")[:limit]
+            drop = np.setdiff1d(np.flatnonzero(moved[i]), keep)
+            arr[i, drop] = base[drop]
+        return arr
+
+    def apply_action_rules(self, X: Any, x: Any) -> np.ndarray:
+        """Immutables, one-way directions and the action limit, in that order.
+
+        The last line of defence for a baseline: whatever its search proposed,
+        what it hands back obeys the rules every method is graded by.  A no-op
+        when ``BASELINES_RESPECT_ACTION_RULES`` is off (the as-run v2 setting).
+        """
+        arr = np.atleast_2d(np.asarray(X, dtype=float))
+        if not CONFIG.BASELINES_RESPECT_ACTION_RULES or arr.size == 0:
+            return arr
+        if CONFIG.BASELINES_RESPECT_IMMUTABLE:
+            arr = self.mask_immutable(arr, x)
+        arr = self.enforce_monotone(arr, x)
+        return self.cap_actions(self.snap(arr), x)
+
     # ----------------------------------------------------------------- search
     @abstractmethod
     def _propose(self, x: np.ndarray, y_target: int, k: int) -> np.ndarray:

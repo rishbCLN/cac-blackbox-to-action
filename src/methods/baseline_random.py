@@ -37,15 +37,32 @@ class RandomMethod(CounterfactualMethod):
     DEFAULT_CHANGE_PROB = 0.4
 
     def _sample(self, x: np.ndarray, n: int) -> np.ndarray:
-        """``n`` uniform draws inside the box, each touching a random subset."""
+        """``n`` uniform draws inside the box, each touching a random subset.
+
+        With ``BASELINES_RESPECT_ACTION_RULES`` the box is the one-way box around
+        ``x`` and a draw touching more than ``MAX_ACTIONS`` features keeps a
+        random ``MAX_ACTIONS`` of them, so every draw is a plan the rules allow.
+        """
         p_change = float(self.params.get("change_prob", self.DEFAULT_CHANGE_PROB))
-        lo, hi = self.bounds[:, 0], self.bounds[:, 1]
+        rules = bool(CONFIG.BASELINES_RESPECT_ACTION_RULES)
+        box = self.direction_bounds(x) if rules else self.bounds
+        lo, hi = box[:, 0], box[:, 1]
         draws = self.rng.uniform(lo, hi, size=(n, self.d))
         touch = self.rng.random((n, self.d)) < p_change
         if CONFIG.BASELINES_RESPECT_IMMUTABLE:
             touch[:, self.immutable] = False
+        if rules:
+            limit = int(self.cost_model.max_actions)
+            # A random priority per cell; keep the ``limit`` touched cells with
+            # the highest priority in each row.
+            priority = np.where(touch, self.rng.random((n, self.d)), -1.0)
+            order = np.argsort(-priority, axis=1, kind="stable")[:, :limit]
+            capped = np.zeros_like(touch)
+            np.put_along_axis(capped, order, True, axis=1)
+            touch &= capped
         out = np.where(touch, draws, x)
-        return self.snap(out)
+        out = self.snap(out)
+        return self.apply_action_rules(out, x) if rules else out
 
     def _propose(self, x: np.ndarray, y_target: int, k: int) -> np.ndarray:
         n = int(self.params.get("n_samples", CONFIG.RANDOM_N_SAMPLES))

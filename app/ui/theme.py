@@ -37,7 +37,6 @@ DATASET_BLURB: dict[str, str] = {
     "adult": "Income (>$50k?). An honest case where the gap is small.",
     "german": "German credit approval. A clear usable-recourse gap.",
     "heloc": "Home-equity credit. The dramatic case: the widest usable-recourse gap.",
-    "diabetes": "Diabetes onset risk. Favourable class is 'no onset'.",
 }
 
 #: One-line glossary shown in the sidebar.

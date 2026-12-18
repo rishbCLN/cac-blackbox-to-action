@@ -89,8 +89,7 @@ OUTPUTS: dict[str, str] = {
     "frequency": "qualitative_frequency.csv",
 }
 
-_DATASET_LABELS = {"adult": "Adult", "german": "German", "heloc": "HELOC",
-                   "diabetes": "Diabetes"}
+_DATASET_LABELS = {"adult": "Adult", "german": "German", "heloc": "HELOC"}
 
 
 @dataclasses.dataclass(frozen=True)

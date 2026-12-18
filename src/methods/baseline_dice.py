@@ -113,7 +113,7 @@ class DiCEMethod(CounterfactualMethod):
                     len(self._categorical))
         return dice_ml.Dice(data, model, method=CONFIG.DICE_METHOD)
 
-    def _permitted_range(self) -> dict[str, list[Any]]:
+    def _permitted_range(self, x: np.ndarray | None = None) -> dict[str, list[Any]]:
         """The schema's box, so DiCE cannot propose 200 hours in a week.
 
         Categorical ranges are intersected with the levels actually present in
@@ -124,9 +124,12 @@ class DiCEMethod(CounterfactualMethod):
         observed = {name: set(np.rint(self.X_train[:, j]).astype(int))
                     for j, name in enumerate(self.feature_names)
                     if name in set(self._categorical)}
+        box = (self.direction_bounds(x)
+               if x is not None and CONFIG.BASELINES_RESPECT_ACTION_RULES
+               else self.bounds)
         ranges: dict[str, list[Any]] = {}
         for j, name in enumerate(self.feature_names):
-            lo, hi = self.bounds[j]
+            lo, hi = box[j]
             if name in observed:
                 levels = sorted(v for v in observed[name]
                                 if round(lo) <= v <= round(hi))
@@ -147,7 +150,7 @@ class DiCEMethod(CounterfactualMethod):
             "total_CFs": int(k),
             "desired_class": int(y_target),
             "features_to_vary": self._features_to_vary(),
-            "permitted_range": self._permitted_range(),
+            "permitted_range": self._permitted_range(x),
             "verbose": False,
         }
         try:
@@ -160,7 +163,10 @@ class DiCEMethod(CounterfactualMethod):
             LOGGER.warning("dice/%s: generation failed (%s: %s)",
                            self.dataset, type(exc).__name__, exc)
             return np.empty((0, self.d))
-        return self._rows(result)
+        rows = self._rows(result)
+        # DiCE has no action-limit knob, so plans over the limit keep their
+        # largest moves (see ``apply_action_rules``); validity is re-scored.
+        return self.apply_action_rules(rows, x) if rows.size else rows
 
     def _rows(self, result: Any) -> np.ndarray:
         """Pull the counterfactual frame out of DiCE's result object."""

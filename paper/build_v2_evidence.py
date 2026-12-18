@@ -37,21 +37,23 @@ METHODS = ("random", "wachter", "dice", "oracle", "mint", "cac")
 TWIN_METHODS = ("random", "wachter", "dice", "mint", "cac", "cac_d", "cac_r")
 TWIN_DATASETS = ("adult", "german", "heloc")
 LABEL = {"adult": "Adult", "german": "German", "heloc": "HELOC",
-         "diabetes": "Diabetes", "random": "Random", "wachter": "Wachter",
+         "random": "Random", "wachter": "Wachter",
          "dice": "DiCE-random", "oracle": "Grid reference", "cac": "CAC",
          "mint": "MINT-style", "cac_d": "CAC-D", "cac_r": "CAC-R",
          "synth_reach": "Reach", "synth_block": "Block", "all": "Pooled"}
 SOURCES: dict[str, str] = {}
 CHECKS: list[str] = []
 MACROS: dict[str, str] = {}
-#: Diabetes rows, moved out of the main real-data tables into the appendix.
-APPENDIX = "diabetes"
-DIAB: dict[str, dict] = {"head": {}, "seeds": {}, "tests": {}, "cert": {}, "ablation": None}
 
 
 def source(path: Path) -> Path:
+    # Line endings are normalised before hashing, so a checkout on Windows
+    # (CRLF) and one on Linux (LF) record the same hash for the same text file.
+    data = path.read_bytes()
+    if b"\0" not in data[:8192]:
+        data = data.replace(b"\r\n", b"\n")
     SOURCES[str(path.relative_to(ROOT)).replace("\\", "/")] = \
-        hashlib.sha256(path.read_bytes()).hexdigest()
+        hashlib.sha256(data).hexdigest()
     return path
 
 
@@ -205,7 +207,7 @@ def phase0_tables(head: pd.DataFrame, runs: pd.DataFrame, tests: pd.DataFrame) -
     macro("KnnK", CONFIG.KNN_K)
 
     rows = []
-    main = [d for d in DATASETS if d != APPENDIX]
+    main = list(DATASETS)
     for dataset in DATASETS:
         for method in METHODS:
             r = head[(head.dataset == dataset) & (head.method == method)].iloc[0]
@@ -213,9 +215,6 @@ def phase0_tables(head: pd.DataFrame, runs: pd.DataFrame, tests: pd.DataFrame) -
                      *[pct(r[c]) for c in ("validity", "causal_validity", "actionability",
                                            "state_fidelity", "usable")],
                      f"{r.cost_mean:.4f}", f"{r.n_queries_mean:,.0f}"]
-            if dataset == APPENDIX:
-                DIAB["head"][method] = cells
-                continue
             prefix = r"\rowcolor{AccessPale} " if method == "cac" else ""
             rows.append(prefix + " & ".join([LABEL[dataset], LABEL[method], *cells]) + r" \\")
         if dataset in main and dataset != main[-1]:
@@ -226,17 +225,25 @@ def phase0_tables(head: pd.DataFrame, runs: pd.DataFrame, tests: pd.DataFrame) -
     model_metrics = json.loads(source(RUN / "models" / "metrics.json").read_text())
     rows = []
     for dataset in DATASETS:
-        meta = json.loads(source(RUN / "data" / "processed" /
-                                 f"{dataset}_metadata.json").read_text())
         x = model_metrics["xgb_" + dataset]
+        # The split sizes are in metrics.json too; the processed metadata files
+        # are not in the repository, so they are read only when present.
+        meta_path = RUN / "data" / "processed" / f"{dataset}_metadata.json"
+        if meta_path.exists():
+            meta = json.loads(source(meta_path).read_text())
+            n_train, n_test = len(meta["train_idx"]), len(meta["test_idx"])
+            check(n_train == x["train"]["n"] and n_test == x["test"]["n"],
+                  dataset + ": split sizes in the metadata match metrics.json")
+        else:
+            n_train, n_test = x["train"]["n"], x["test"]["n"]
         check(x["model_selection"]["uses_test_split"] is False,
               dataset + ": model selection never used the test split")
         n = int(head[(head.dataset == dataset) & (head.method == "cac")].n_records.iloc[0])
         macro(key(dataset) + "Applicants", n)
         macro(key(dataset) + "Auc", f"{x['test']['roc_auc']:.3f}")
         macro(key(dataset) + "TestShare", f"{int(round(100 * CONFIG.test_size(dataset)))}")
-        rows.append(" & ".join([LABEL[dataset], str(len(meta["train_idx"])),
-                                str(len(meta["test_idx"])), str(x["n_features"]), str(n),
+        rows.append(" & ".join([LABEL[dataset], str(n_train),
+                                str(n_test), str(x["n_features"]), str(n),
                                 f"{x['test']['accuracy']:.3f}", f"{x['test']['roc_auc']:.3f}",
                                 x["model_selection"]["kept"]]) + r" \\")
     table("datasets", r"Dataset & Train & Test & $d$ & Applicants & Acc. & AUC & Params",
@@ -250,10 +257,7 @@ def phase0_tables(head: pd.DataFrame, runs: pd.DataFrame, tests: pd.DataFrame) -
             macro(key(dataset, method) + "SeedMean", pct(r.usable.mean()))
             cell = (f"{pct(r.usable.mean())} [{pct(r.usable.min())}, "
                     f"{pct(r.usable.max())}]")
-            if dataset == APPENDIX:
-                DIAB["seeds"][method] = cell
-            else:
-                cells.append(cell)
+            cells.append(cell)
         prefix = r"\rowcolor{AccessPale} " if method == "cac" else ""
         rows.append(prefix + " & ".join([LABEL[method], *cells]) + r" \\")
     table("seeds", "Method & " + " & ".join(LABEL[d] for d in main), rows,
@@ -271,11 +275,8 @@ def phase0_tables(head: pd.DataFrame, runs: pd.DataFrame, tests: pd.DataFrame) -
     for r in tests.itertuples():
         cells = [f"{r.b}/{r.c}", sgn(100 * r.gap),
                  f"[{sgn(100 * r.lo)}, {sgn(100 * r.hi)}]", pvalue(r.p_holm)]
-        if r.dataset == APPENDIX:
-            DIAB["tests"][r.method] = cells
-        else:
-            rows.append(" & ".join([LABEL[r.dataset], LABEL[r.method], str(r.n), *cells])
-                        + r" \\")
+        rows.append(" & ".join([LABEL[r.dataset], LABEL[r.method], str(r.n), *cells])
+                    + r" \\")
         macro(key(r.dataset, r.method) + "Holm", pvalue(r.p_holm))
         macro(key(r.dataset, r.method) + "Gap", sgn(100 * r.gap))
     table("statistics", r"Dataset & Baseline & $n$ & $b/c$ & Gap (pp) & 95\% CI & Holm $p$",
@@ -303,10 +304,7 @@ def phase0_tables(head: pd.DataFrame, runs: pd.DataFrame, tests: pd.DataFrame) -
                           pct(noplaus.usable), f"{base.cost_mean:.4f}",
                           f"{nocost.cost_mean:.4f}", f"{noplaus.cost_mean:.4f}",
                           f"{nocost.cost_mean / base.cost_mean:.2f}"]) + r" \\"
-        if dataset == APPENDIX:
-            DIAB["ablation"] = row
-        else:
-            rows.append(row)
+        rows.append(row)
     table("ablation", r"Dataset & \multicolumn{3}{c}{$U$} & \multicolumn{3}{c}{Cost} & Ratio \\"
           "\n" r"\cmidrule(lr){2-4}\cmidrule(lr){5-7}"
           "\n" r" & full & no prop. & no plaus. & full & no cost & no plaus. & ",
@@ -349,7 +347,7 @@ def phase0_tables(head: pd.DataFrame, runs: pd.DataFrame, tests: pd.DataFrame) -
 
     scm = read("scm_validation_summary")
     rows = [" & ".join([LABEL[r[0]], str(r[1]), str(r[2]), str(r[3]), str(r[6]), str(r[8])])
-            + r" \\" for r in scm.itertuples(index=False, name=None)]
+            + r" \\" for r in scm.itertuples(index=False, name=None) if r[0] in DATASETS]
     table("scm", r"Dataset & Nodes & Edges & Actions & Supported & CI upheld", rows, "lrrrrr")
 
 
@@ -455,18 +453,15 @@ def real_certificates() -> None:
     s = pd.read_csv(source(RUN / "results" / "real_cert" / "summary.csv"))
     order = list(METHODS) + ["cac_r"]
     rows = []
-    main = [d for d in DATASETS if d != APPENDIX]
+    main = list(DATASETS)
     for d in DATASETS:
         sub = s[s.dataset == d].set_index("method")
         for m in [m for m in order if m in sub.index]:
             r = sub.loc[m]
-            if d == APPENDIX:
-                DIAB["cert"][m] = [pct(r.certified_80), pct(r.certified_full)]
-            else:
-                prefix = r"\rowcolor{AccessPale} " if m == "cac_r" else ""
-                rows.append(prefix + " & ".join([LABEL[d], LABEL[m], str(int(r.n)),
-                                                 pct(r.usable), pct(r.certified_80),
-                                                 pct(r.certified_full)]) + r" \\")
+            prefix = r"\rowcolor{AccessPale} " if m == "cac_r" else ""
+            rows.append(prefix + " & ".join([LABEL[d], LABEL[m], str(int(r.n)),
+                                             pct(r.usable), pct(r.certified_80),
+                                             pct(r.certified_full)]) + r" \\")
             name = "Real" + key(d, m.replace("_", ""))
             macro(name + "Usable", pct(r.usable))
             macro(name + "CertFull", pct(r.certified_full))
@@ -474,31 +469,6 @@ def real_certificates() -> None:
         if d in main and d != main[-1]:
             rows.append(r"\addlinespace[2pt]")
     table("realcert", r"Dataset & Method & $n$ & $U$ & $\ge 80\%$ & All 20", rows, "llrrrr")
-
-
-def appendix_tables() -> None:
-    """The Diabetes rows of the real-data tables, unchanged, for the appendix."""
-    check(set(DIAB["head"]) == set(METHODS) and set(DIAB["seeds"]) == set(METHODS),
-          "every Diabetes method reaches the appendix")
-    rows = []
-    for m in METHODS:
-        prefix = r"\rowcolor{AccessPale} " if m == "cac" else ""
-        rows.append(prefix + " & ".join([LABEL[m], *DIAB["head"][m], DIAB["seeds"][m]])
-                    + r" \\")
-    table("diabetes_headline", r"Method & $n$ & $V$ & $R$ & $A$ & $F$ & $U$ & Cost & Queries"
-          r" & $U$ over seeds", rows, "lrrrrrrrrr")
-    rows = []
-    for m in METHODS:
-        tests = DIAB["tests"].get(m, ["--", "--", "--", "--"])
-        cert = DIAB["cert"].get(m, ["--", "--"])
-        prefix = r"\rowcolor{AccessPale} " if m == "cac" else ""
-        rows.append(prefix + " & ".join([LABEL[m], *tests, *cert]) + r" \\")
-    table("diabetes_tests", r"Method & $b/c$ & Gap (pp) & 95\% CI & Holm $p$ & $\ge 80\%$"
-          r" & All 20", rows, "llrrrrr")
-    table("diabetes_ablation", r"Dataset & \multicolumn{3}{c}{$U$} & \multicolumn{3}{c}{Cost}"
-          r" & Ratio \\" "\n" r"\cmidrule(lr){2-4}\cmidrule(lr){5-7}"
-          "\n" r" & full & no prop. & no plaus. & full & no cost & no plaus. & ",
-          [DIAB["ablation"]], "lrrrrrrr")
 
 
 def hypotheses(head: pd.DataFrame, runs: pd.DataFrame, tests: pd.DataFrame,
@@ -651,11 +621,14 @@ def main() -> None:
         source(ROOT / path)
     head, joined = headline()
     runs, tests = seed_statistics(joined)
+    # The pre-registered runs also cover Pima Diabetes, which the paper no longer
+    # reports (docs/DEVIATIONS_v2.md); every check above ran on all saved rows.
+    head = head[head.dataset.isin(DATASETS)].reset_index(drop=True)
+    runs = runs[runs.dataset.isin(DATASETS)].reset_index(drop=True)
     phase0_tables(head, runs, tests)
     tw = twin_tables()
     hypotheses(head, runs, tests, tw)
     real_certificates()
-    appendix_tables()
     figures(head, runs, tw)
     tests_and_write()
     report = {"verified_at_utc": datetime.now(timezone.utc).isoformat(),

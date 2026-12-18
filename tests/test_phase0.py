@@ -1,7 +1,6 @@
 """Phase 0 (v2) guarantees: no test statistic or test label reaches training.
 
 * imputation uses training-split medians only;
-* the Diabetes fill-value detector reads training labels only;
 * model selection never scores the test split;
 * the chunked k-NN used by CAC equals the unchunked computation.
 """
@@ -15,7 +14,6 @@ import pandas as pd
 import pytest
 
 from src.config import CONFIG
-from src.data import load_diabetes
 from src.data.preprocess import impute_after_split
 from src.data.schema import DatasetSpec, FeatureSpec
 
@@ -42,22 +40,6 @@ def test_imputation_uses_training_medians_only() -> None:
     assert out.loc[1, "b"] == pytest.approx(1.5)  # median of {1, 2}
     assert out["a"].dtype == np.int64
     assert not out[["a", "b"]].isna().any().any()
-
-
-def test_diabetes_detector_never_reads_test_labels() -> None:
-    rng = np.random.default_rng(0)
-    n = 400
-    frame = pd.DataFrame({name: rng.integers(10, 60, n).astype(float)
-                          for name in load_diabetes.ZERO_IS_MISSING})
-    frame[load_diabetes.TARGET] = rng.integers(0, 2, n)
-    train_idx = np.arange(0, 300)
-    base = load_diabetes.clean_after_split(frame, train_idx)
-
-    flipped = frame.copy()  # change every test label; the result must not move
-    flipped.loc[300:, load_diabetes.TARGET] = 1 - flipped.loc[300:, load_diabetes.TARGET]
-    again = load_diabetes.clean_after_split(flipped, train_idx)
-    cols = list(load_diabetes.ZERO_IS_MISSING)
-    pd.testing.assert_frame_equal(base[cols], again[cols])
 
 
 def test_model_selection_does_not_score_the_test_split(monkeypatch) -> None:
@@ -116,20 +98,3 @@ def test_chunked_knn_matches_unchunked() -> None:
     np.testing.assert_allclose(got_self, want_self)
 
 
-def test_diabetes_detector_finds_all_five_fill_values_from_training_rows() -> None:
-    """On the real Pima file, the training split alone must expose every artefact."""
-    from sklearn.model_selection import train_test_split
-
-    try:
-        frame, _ = load_diabetes.load_diabetes()
-    except Exception as exc:  # pragma: no cover - raw data unavailable offline
-        pytest.skip(f"Pima source not available: {exc}")
-    if len(frame) != 768:
-        pytest.skip("not the 768-row Pima file")
-    y = frame[load_diabetes.TARGET].to_numpy()
-    train_idx, _ = train_test_split(np.arange(len(frame)), test_size=CONFIG.test_size("diabetes"),
-                                    random_state=CONFIG.RANDOM_STATE, stratify=y)
-    cleaned = load_diabetes.clean_after_split(frame, np.sort(train_idx))
-    for column, value in (("BloodPressure", 74.5), ("SkinThickness", 27), ("SkinThickness", 32),
-                          ("Insulin", 102.5), ("Insulin", 169.5)):
-        assert not (cleaned[column] == value).any(), (column, value)
