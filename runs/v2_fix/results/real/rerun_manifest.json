@@ -1,0 +1,37 @@
+{
+  "datasets": [
+    "adult",
+    "german",
+    "heloc"
+  ],
+  "methods": [
+    "random",
+    "wachter",
+    "dice"
+  ],
+  "seeds": [
+    42,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "tables": {
+    "counterfactuals": 30439,
+    "faithfulness_per_cf": 29937,
+    "feasibility_per_cf": 29937,
+    "headline": 24,
+    "method_comparison": 24,
+    "method_runs": 24,
+    "faithfulness": 24,
+    "feasibility": 24,
+    "diversity": 6774,
+    "significance_runs": 240,
+    "significance_per_record": 67740
+  }
+}

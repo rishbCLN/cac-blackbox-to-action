@@ -176,7 +176,7 @@ def real_fixed() -> None:
             cells = [str(int(r.n_records)), *[pct(r[c]) for c in cols],
                      f"{r.cost_mean:.4f}", f"{r.n_queries_mean:,.0f}"]
             pre = r"\rowcolor{AccessPale} " if m == "cac" else ""
-            label = {"oracle": "Grid reference", "cac": "CAC"}.get(m, LABEL[m])
+            label = {"oracle": "Grid reference", "cac": "CAC"}.get(m) or LABEL[m]
             rows.append(pre + " & ".join([LABEL[d], label, *cells]) + r" \\")
         if d != REAL_DATASETS[-1]:
             rows.append(r"\addlinespace[3pt]")
@@ -188,6 +188,20 @@ def real_fixed() -> None:
         b = head.loc[[(d, m) for m in BASELINES]]
         macro("FixReal" + key(d) + "BaseUMin", pct(b.usable.min()))
         macro("FixReal" + key(d) + "BaseUMax", pct(b.usable.max()))
+    hb = {m: head.loc[("heloc", m)] for m in REAL_METHODS}
+    for m in BASELINES:
+        check(hb[m].usable > old.loc[("heloc", m), "usable"],
+              f"heloc/{m}: usability rises under the action rules (text)")
+    for m in ("wachter", "dice"):
+        check(abs(hb[m].causal_validity - hb[m].validity) < 0.05,
+              f"heloc/{m}: replay changes the approval rate by under 5 points (text)")
+        check(hb[m].usable >= hb[m].validity - 0.05 and hb[m].usable < 0.6,
+              f"heloc/{m}: remaining loss is mostly no approved plan, U below 60% (text)")
+    check(hb["random"].validity < 0.5 < hb["random"].causal_validity,
+          "heloc/random: most proposals rejected as proposed but most pass after replay (text)")
+    check(hb["wachter"].state_fidelity < 0.5, "heloc/wachter: state fidelity low (text)")
+    check(hb["mint"].usable == 1.0 and hb["cac"].usable == 1.0,
+          "heloc: MINT-style and CAC serve all, self-graded (text)")
 
     runs = pd.read_csv(REAL / "significance_runs.csv")
     records = pd.read_csv(REAL / "significance_per_record.csv")
@@ -243,6 +257,8 @@ def real_fixed() -> None:
     bt = tests[tests.method.isin(BASELINES) & tests.dataset.isin(REAL_DATASETS)]
     macro("FixRealBaseSignificantPairs", int(bt.reject.sum()))
     macro("FixRealBaseTestedPairs", len(bt))
+    check(set(bt[bt.reject].dataset) == {"heloc"} and int(bt[bt.dataset == "heloc"].reject.sum()) == 3,
+          "real rerun: the significant baseline comparisons are exactly the three on HELOC (text)")
     for r in bt.itertuples():
         macro("FixReal" + key(r.dataset, r.method) + "Gap", sgn(100 * r.gap))
         macro("FixReal" + key(r.dataset, r.method) + "Holm", pvalue(r.p_holm))

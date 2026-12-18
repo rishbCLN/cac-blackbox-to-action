@@ -70,6 +70,8 @@ PY
   done
 done
 python tools/merge_fixed_real_baselines.py --jobs "$JOBS"
+CAC_RESULTS_DIR=runs/v2_fix/results/real CAC_TABLES_DIR=$JOBS/tables \
+  python experiments/06_significance.py --aggregate-only
 python tools/merge_fixed_twin_baselines.py "$OUT/twin"
 python tools/merge_fixed_twin_baselines.py --graph "$OUT/twin"
 python tools/merge_fixed_twin_baselines.py --strict "$OUT/twin"

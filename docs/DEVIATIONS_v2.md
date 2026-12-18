@@ -153,12 +153,20 @@ follow from that review.
    old rules, Random and DiCE-random reproduce their v2 twin plans exactly on
    Linux. Wachter (L-BFGS-B with finite differences) does not; world 0 of each
    dataset was rerun with the old rules to measure this (macros `FixPlat*`).
-4. **Real data not rerun.** The trained real-data models are not in the
-   repository, and models retrained on Linux differ from the v2 ones, so the
-   real-data baselines could not be rerun comparably. The paper keeps the v2
-   real-data table, says the baselines lacked the two rules, and adds a table of
-   how often their plans broke them (`actionlimit`). The real-data paired tests
-   are described as descriptive only.
+4. **Real data rerun for the baselines only.** Random, Wachter and DiCE-random
+   were rerun on Adult, German and HELOC with the action rules, at seed 42
+   (experiment 02) and all ten significance seeds (experiment 06), using the
+   pre-registered black boxes from `runs/v2/models` (their test accuracy and
+   AUC match `metrics.json` exactly) on Linux. CAC, MINT-style and the grid
+   reference keep their v2 rows; Diabetes was not rerun and keeps all v2 rows.
+   Merged results are in `runs/v2_fix/results/real/`
+   (`tools/merge_fixed_real_baselines.py`); the paper's real-data table shows
+   the rerun baseline rows and `actionlimit` the v2 ones. The real-data paired
+   tests stay descriptive, because CAC is graded by its own SCM. Each
+   experiment 06 job was started with that seed's v2 CAC rows already in its
+   results folder, because the script needs CAC for its paired tests; CAC was
+   therefore skipped, not rerun. `06_significance.py --aggregate-only` was then
+   run on the merged folder.
 5. **Certificate analyses unchanged.** The calibration, AUC and selection
    analyses in the paper use the v2 plans of all methods, including the
    baselines' v2 plans. `10_twin_analysis.py` on the merged files recomputes
@@ -192,3 +200,10 @@ follow from that review.
 11. **Platform check files.** World 0 of each dataset and variant was rerun
     with the old rules on Linux (Wachter, and Random and DiCE-random for the
     original worlds); the plans are in `runs/v2_fix/results/platform/`.
+12. **Stricter HELOC action rules (exploratory sensitivity).**
+    `CAC_HELOC_STRICT_RULES=true` makes NumInqLast6M, NumTradesOpeninLast12M
+    and NumTotalTrades increase-only and makes PercentTradesNeverDelq
+    non-manipulable (also in the SCM). All HELOC twin, stress and graph-error
+    worlds (seeds 0-4) were rerun with every method under it; the default
+    (false) reproduces v2. Results in `runs/v2_fix/results/twin/*_strict*`.
+    Adult's rules were not tightened.
